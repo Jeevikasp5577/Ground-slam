@@ -549,10 +549,27 @@
     }
   }
 
+  function drawObstacles() {
+    for (const obstacle of obstacles) {
+      ctx.fillStyle = "rgba(0,0,0,.35)";
+      ctx.fillRect(obstacle.x + 4, obstacle.y + 5, obstacle.w, obstacle.h);
+      ctx.fillStyle = "#292632";
+      ctx.fillRect(obstacle.x, obstacle.y + 4, obstacle.w, obstacle.h - 4);
+      ctx.fillStyle = "#53485a";
+      ctx.fillRect(obstacle.x + 3, obstacle.y, obstacle.w - 6, 5);
+      ctx.fillStyle = "#78657d";
+      ctx.fillRect(obstacle.x + 5, obstacle.y + 5, 3, obstacle.h - 12);
+      ctx.fillStyle = "#171720";
+      ctx.fillRect(obstacle.x + obstacle.w - 7, obstacle.y + 10, 3, obstacle.h - 13);
+      ctx.fillStyle = "rgba(205,174,221,.3)";
+      ctx.fillRect(obstacle.x + 4, obstacle.y + 5, obstacle.w - 8, 1);
+    }
+  }
+
   function drawEnemies() {
     for (const enemy of enemies) {
-      if (!enemy.alive) continue;
-      const stunned = enemy.stun > 0;
+      if (!enemy.alive || enemy.group > activeEncounter) continue;
+      const stunned = enemy.stun > 0 || enemy.secured;
       const frame = stunned ? 0 : Math.floor(elapsed * 7 + enemy.phase) % 2;
       const sprite = enemySprites[enemy.variant][frame];
       const bob = stunned ? 0 : Math.sin(elapsed * 5 + enemy.phase) * 1.5;
@@ -661,6 +678,21 @@
     ctx.fillStyle = player.slamCooldown === 0 ? "#c795e4" : "#888394";
     ctx.fillText(player.slamCooldown === 0 ? "READY" : "RECHARGING", 1144, 65);
 
+    const encounter = encounters[activeEncounter];
+    ctx.fillStyle = "rgba(9,10,17,.76)";
+    ctx.fillRect(362, 88, 556, 48);
+    ctx.strokeStyle = "rgba(198,166,218,.26)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(362.5, 88.5, 555, 47);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#e7d8ee";
+    ctx.font = "500 12px 'DM Mono', monospace";
+    ctx.fillText(encounter.title, W / 2, 106);
+    ctx.fillStyle = "#bdabc9";
+    ctx.font = "10px 'DM Mono', monospace";
+    ctx.fillText(encounter.instruction, W / 2, 124);
+    ctx.textAlign = "left";
+
     ctx.fillStyle = "rgba(12,12,20,.62)";
     ctx.fillRect(24, H - 48, 402, 30);
     ctx.fillStyle = "#aaa4b2"; ctx.font = "11px 'DM Mono', monospace";
@@ -676,6 +708,7 @@
     drawBackground();
     for (const platform of platforms) drawPlatform(platform);
     drawEnemyPosts();
+    drawObstacles();
     seals.forEach(drawSeal);
     drawEnemies();
     if (wave) {
@@ -707,9 +740,9 @@
     ctx.textAlign = "center";
     ctx.fillStyle = state === "won" ? "#e5c4ff" : "#f2a0b1";
     ctx.font = "600 42px 'Space Grotesk', sans-serif";
-    ctx.fillText(state === "won" ? "THE HOLLOW IS SILENT" : "THE DARK CLAIMS YOU", W / 2, 310);
+    ctx.fillText(state === "won" ? "BOTH WARDS ARE BROKEN" : "THE DARK CLAIMS YOU", W / 2, 310);
     ctx.fillStyle = "#c0b9c9"; ctx.font = "15px 'DM Mono', monospace";
-    ctx.fillText(state === "won" ? "ALL SEALS SHATTERED  /  DESCENT COMPLETE" : "YOUR VITALITY HAS RUN OUT", W / 2, 350);
+    ctx.fillText(state === "won" ? "BOTH ENEMY GROUPS STUNNED  /  AREA SECURED" : "YOUR VITALITY HAS RUN OUT", W / 2, 350);
     ctx.fillStyle = "#f0eaf4"; ctx.fillText("PRESS  R  TO RETURN", W / 2, 405);
     ctx.textAlign = "left";
   }

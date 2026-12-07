@@ -6,6 +6,9 @@
   const status = document.querySelector("#game-status");
   const W = 1280;
   const H = 720;
+  const SLAM_COOLDOWN = 0.9;
+  const SHOCKWAVE_RADIUS = 190;
+  const ENEMY_STUN_DURATION = 1.5;
   const keys = new Set();
   const platforms = [
     { x: 0, y: 632, w: W, h: 88, ground: true },
@@ -22,17 +25,17 @@
     { x: 866, y: 508 }, { x: 1104, y: 508 }
   ];
   const enemies = [
-    { x: 166, spawnX: 166, y: 480, w: 26, h: 30, minX: 154, maxX: 198, direction: 1, spawnDirection: 1, speed: 1.05, phase: 0, variant: 0, alive: true },
-    { x: 267, spawnX: 267, y: 480, w: 26, h: 30, minX: 244, maxX: 320, direction: -1, spawnDirection: -1, speed: 0.9, phase: 1.5, variant: 1, alive: true },
-    { x: 548, spawnX: 548, y: 390, w: 26, h: 30, minX: 518, maxX: 676, direction: 1, spawnDirection: 1, speed: 1.15, phase: 2.4, variant: 2, alive: true },
-    { x: 930, spawnX: 930, y: 478, w: 26, h: 30, minX: 882, maxX: 1072, direction: -1, spawnDirection: -1, speed: 1, phase: 0.8, variant: 0, alive: true }
+    { x: 166, spawnX: 166, y: 480, w: 26, h: 30, minX: 154, maxX: 198, direction: 1, spawnDirection: 1, speed: 1.05, phase: 0, variant: 0, stun: 0, alive: true },
+    { x: 267, spawnX: 267, y: 480, w: 26, h: 30, minX: 244, maxX: 320, direction: -1, spawnDirection: -1, speed: 0.9, phase: 1.5, variant: 1, stun: 0, alive: true },
+    { x: 548, spawnX: 548, y: 390, w: 26, h: 30, minX: 518, maxX: 676, direction: 1, spawnDirection: 1, speed: 1.15, phase: 2.4, variant: 2, stun: 0, alive: true },
+    { x: 930, spawnX: 930, y: 478, w: 26, h: 30, minX: 882, maxX: 1072, direction: -1, spawnDirection: -1, speed: 1, phase: 0.8, variant: 0, stun: 0, alive: true }
   ];
   const seals = [
     { x: 246, y: 478, broken: false, pulse: 0.4 },
     { x: 611, y: 388, broken: false, pulse: 1.8 },
     { x: 870, y: 258, broken: false, pulse: 2.6 }
   ];
-  const player = { x: 110, y: 570, vx: 0, vy: 0, w: 30, h: 48, grounded: false, facing: 1, slam: false, invulnerable: 0 };
+  const player = { x: 110, y: 570, vx: 0, vy: 0, w: 30, h: 48, grounded: false, facing: 1, slam: false, slamCooldown: 0, invulnerable: 0 };
   const playerSprites = createPlayerSprites();
   const enemySprites = createEnemySprites();
   const particles = [];
@@ -204,10 +207,11 @@
 
   function reset() {
     player.x = 110; player.y = 570; player.vx = 0; player.vy = 0;
-    player.grounded = false; player.slam = false; player.invulnerable = 0;
+    player.grounded = false; player.slam = false; player.slamCooldown = 0; player.invulnerable = 0;
     for (const enemy of enemies) {
       enemy.x = enemy.spawnX;
       enemy.direction = enemy.spawnDirection;
+      enemy.stun = 0;
       enemy.alive = true;
     }
     health = 3; wave = null; shake = 0; flash = 0;
@@ -246,8 +250,15 @@
     player.grounded = true;
     shake = 10;
     flash = 0.22;
-    wave = { x: player.x + player.w / 2, y: player.y + player.h, radius: 5, life: 0.55 };
-    emit(wave.x, wave.y, "#d4a7ff", 24, 5);
+    wave = {
+      x: player.x + player.w / 2,
+      y: player.y + player.h,
+      radius: 5,
+      maxRadius: SHOCKWAVE_RADIUS,
+      life: 0.55,
+      stunnedEnemies: new Set()
+    };
+    emit(wave.x, wave.y, "#d4a7ff", 30, 5);
     for (const seal of seals) {
       if (!seal.broken && Math.hypot(seal.x - wave.x, seal.y - wave.y) < 112) {
         seal.broken = true;
@@ -278,6 +289,7 @@
       for (let i = particles.length - 1; i >= 0; i--) if (particles[i].life <= 0) particles.splice(i, 1);
       return;
     }
+    player.slamCooldown = Math.max(0, player.slamCooldown - dt);
 
     const left = keysDown.has("ArrowLeft") || keysDown.has("KeyA");
     const right = keysDown.has("ArrowRight") || keysDown.has("KeyD");
@@ -298,8 +310,9 @@
       player.grounded = false;
       emit(player.x + player.w / 2, player.y + player.h, "#9fa2bd", 7, 2);
     }
-    if (slamPressed && !player.grounded && !player.slam) {
+    if (slamPressed && !player.grounded && !player.slam && player.slamCooldown === 0) {
       player.slam = true;
+      player.slamCooldown = SLAM_COOLDOWN;
       player.vy = 17;
     }
 
@@ -320,24 +333,23 @@
 
     for (const enemy of enemies) {
       if (!enemy.alive) continue;
-      enemy.x += enemy.direction * enemy.speed * step;
-      if (enemy.x <= enemy.minX) {
-        enemy.x = enemy.minX;
-        enemy.direction = 1;
-      } else if (enemy.x >= enemy.maxX) {
-        enemy.x = enemy.maxX;
-        enemy.direction = -1;
+      enemy.stun = Math.max(0, enemy.stun - dt);
+      if (enemy.stun === 0) {
+        enemy.x += enemy.direction * enemy.speed * step;
+        if (enemy.x <= enemy.minX) {
+          enemy.x = enemy.minX;
+          enemy.direction = 1;
+        } else if (enemy.x >= enemy.maxX) {
+          enemy.x = enemy.maxX;
+          enemy.direction = -1;
+        }
       }
 
       const overlaps = player.x < enemy.x + enemy.w &&
         player.x + player.w > enemy.x &&
         player.y < enemy.y + enemy.h &&
         player.y + player.h > enemy.y;
-      if (overlaps && player.slam) {
-        enemy.alive = false;
-        emit(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, "#f19be2", 16, 4);
-        shake = Math.max(shake, 4);
-      } else if (overlaps) {
+      if (overlaps && !player.slam && enemy.stun === 0) {
         hurt();
       }
     }
@@ -362,7 +374,19 @@
 
     for (const seal of seals) seal.pulse += dt * (seal.broken ? 0 : 2);
     if (wave) {
-      wave.radius += 500 * dt;
+      wave.radius = Math.min(wave.radius + 500 * dt, wave.maxRadius);
+      for (const enemy of enemies) {
+        if (!enemy.alive || wave.stunnedEnemies.has(enemy)) continue;
+        const distance = Math.hypot(
+          enemy.x + enemy.w / 2 - wave.x,
+          enemy.y + enemy.h / 2 - wave.y
+        );
+        if (distance <= wave.radius) {
+          enemy.stun = ENEMY_STUN_DURATION;
+          wave.stunnedEnemies.add(enemy);
+          emit(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, "#9feaff", 10, 2.5);
+        }
+      }
       wave.life -= dt;
       if (wave.life <= 0) wave = null;
     }
@@ -461,9 +485,10 @@
   function drawEnemies() {
     for (const enemy of enemies) {
       if (!enemy.alive) continue;
-      const frame = Math.floor(elapsed * 7 + enemy.phase) % 2;
+      const stunned = enemy.stun > 0;
+      const frame = stunned ? 0 : Math.floor(elapsed * 7 + enemy.phase) % 2;
       const sprite = enemySprites[enemy.variant][frame];
-      const bob = Math.sin(elapsed * 5 + enemy.phase) * 1.5;
+      const bob = stunned ? 0 : Math.sin(elapsed * 5 + enemy.phase) * 1.5;
       ctx.save();
       ctx.globalAlpha = 0.8;
       ctx.fillStyle = "rgba(0,0,0,.4)";
@@ -474,9 +499,16 @@
       ctx.imageSmoothingEnabled = false;
       ctx.translate(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2 + bob);
       ctx.scale(enemy.direction, 1);
-      ctx.shadowColor = sprite === enemySprites[enemy.variant][0] ? "#e58bc4" : "#c27cec";
+      ctx.shadowColor = stunned ? "#9feaff" : sprite === enemySprites[enemy.variant][0] ? "#e58bc4" : "#c27cec";
       ctx.shadowBlur = 10;
       ctx.drawImage(sprite, -16, -18, 32, 36);
+      if (stunned) {
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#b9f4ff";
+        ctx.fillRect(-18, -15, 3, 3);
+        ctx.fillRect(15, -12, 3, 3);
+        ctx.fillRect(-2, -22, 3, 3);
+      }
       ctx.restore();
     }
   }
@@ -555,6 +587,12 @@
       ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(1055 + i * 25, 51, 7, 0, Math.PI * 2);
       if (seal.broken) { ctx.fillStyle = "#d29bf1"; ctx.fill(); } else ctx.stroke();
     });
+    ctx.fillStyle = "#888394"; ctx.fillText("SLAM", 1144, 29);
+    ctx.fillStyle = "#393342"; ctx.fillRect(1144, 43, 92, 5);
+    ctx.fillStyle = player.slamCooldown === 0 ? "#c795e4" : "#8c78a1";
+    ctx.fillRect(1144, 43, 92 * (1 - player.slamCooldown / SLAM_COOLDOWN), 5);
+    ctx.fillStyle = player.slamCooldown === 0 ? "#c795e4" : "#888394";
+    ctx.fillText(player.slamCooldown === 0 ? "READY" : "RECHARGING", 1144, 65);
 
     ctx.fillStyle = "rgba(12,12,20,.62)";
     ctx.fillRect(24, H - 48, 402, 30);
@@ -576,7 +614,10 @@
     if (wave) {
       ctx.globalAlpha = Math.max(0, wave.life / 0.55);
       ctx.strokeStyle = "#d4a7ff"; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.ellipse(wave.x, wave.y, wave.radius, wave.radius * 0.19, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(wave.x, wave.y, wave.radius, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha *= 0.55;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(wave.x, wave.y, Math.max(0, wave.radius - 9), 0, Math.PI * 2); ctx.stroke();
       ctx.globalAlpha = 1;
     }
     drawPlayer();

@@ -16,6 +16,17 @@
     { x: 736, y: 290, w: 230, h: 20 },
     { x: 510, y: 192, w: 260, h: 20 }
   ];
+  const enemyPosts = [
+    { x: 140, y: 510 }, { x: 226, y: 510 }, { x: 350, y: 510 },
+    { x: 502, y: 420 }, { x: 710, y: 420 },
+    { x: 866, y: 508 }, { x: 1104, y: 508 }
+  ];
+  const enemies = [
+    { x: 166, spawnX: 166, y: 480, w: 26, h: 30, minX: 154, maxX: 207, direction: 1, speed: 1.05, phase: 0, variant: 0, alive: true },
+    { x: 267, spawnX: 267, y: 480, w: 26, h: 30, minX: 244, maxX: 328, direction: -1, speed: 0.9, phase: 1.5, variant: 1, alive: true },
+    { x: 548, spawnX: 548, y: 390, w: 26, h: 30, minX: 518, maxX: 676, direction: 1, speed: 1.15, phase: 2.4, variant: 2, alive: true },
+    { x: 930, spawnX: 930, y: 478, w: 26, h: 30, minX: 882, maxX: 1072, direction: -1, speed: 1, phase: 0.8, variant: 0, alive: true }
+  ];
   const seals = [
     { x: 246, y: 478, broken: false, pulse: 0.4 },
     { x: 611, y: 388, broken: false, pulse: 1.8 },
@@ -23,6 +34,7 @@
   ];
   const player = { x: 110, y: 570, vx: 0, vy: 0, w: 30, h: 48, grounded: false, facing: 1, slam: false, invulnerable: 0 };
   const playerSprites = createPlayerSprites();
+  const enemySprites = createEnemySprites();
   const particles = [];
   const stars = Array.from({ length: 95 }, (_, i) => ({
     x: (i * 197 + 31) % W,
@@ -148,9 +160,56 @@
     };
   }
 
+  function createEnemySprites() {
+    const palettes = [
+      { outline: "#211722", wing: "#593047", body: "#a95069", light: "#ed8b9b", eye: "#ffd6b0" },
+      { outline: "#211923", wing: "#504064", body: "#8662a9", light: "#b894db", eye: "#ffe0bc" },
+      { outline: "#211a20", wing: "#594331", body: "#ad7448", light: "#e8a45e", eye: "#fff0bc" }
+    ];
+
+    return palettes.map((colors) => [0, 1].map((frame) => {
+      const sprite = document.createElement("canvas");
+      sprite.width = 16;
+      sprite.height = 18;
+      const spriteCtx = sprite.getContext("2d");
+      const pixel = (x, y, width, height, color) => {
+        spriteCtx.fillStyle = color;
+        spriteCtx.fillRect(x, y, width, height);
+      };
+      const flap = frame === 0 ? 0 : 2;
+
+      pixel(1, 6 + flap, 5, 4, colors.outline);
+      pixel(0, 5 + flap, 4, 3, colors.wing);
+      pixel(2, 9 + flap, 4, 3, colors.wing);
+      pixel(10, 6 + flap, 5, 4, colors.outline);
+      pixel(12, 5 + flap, 4, 3, colors.wing);
+      pixel(11, 9 + flap, 4, 3, colors.wing);
+
+      pixel(4, 1, 3, 5, colors.outline);
+      pixel(5, 0, 2, 4, colors.light);
+      pixel(9, 1, 3, 5, colors.outline);
+      pixel(10, 0, 2, 4, colors.light);
+      pixel(3, 4, 10, 11, colors.outline);
+      pixel(4, 5, 8, 9, colors.body);
+      pixel(5, 13, 6, 3, colors.light);
+      pixel(6, 6, 2, 2, colors.eye);
+      pixel(10, 6, 2, 2, colors.eye);
+      pixel(4, 15, 3, 2, colors.outline);
+      pixel(9, 15, 3, 2, colors.outline);
+      pixel(2, 11, 2, 2, colors.light);
+      pixel(12, 11, 2, 2, colors.light);
+      return sprite;
+    }));
+  }
+
   function reset() {
     player.x = 110; player.y = 570; player.vx = 0; player.vy = 0;
     player.grounded = false; player.slam = false; player.invulnerable = 0;
+    for (const enemy of enemies) {
+      enemy.x = enemy.spawnX;
+      enemy.direction = enemy.minX > enemy.spawnX ? 1 : enemy.maxX < enemy.spawnX ? -1 : enemy.direction;
+      enemy.alive = true;
+    }
     health = 3; wave = null; shake = 0; flash = 0;
     particles.length = 0;
     seals.forEach((seal) => { seal.broken = false; });
@@ -259,6 +318,30 @@
       if (player.vx > 0) player.vx = 0;
     }
 
+    for (const enemy of enemies) {
+      if (!enemy.alive) continue;
+      enemy.x += enemy.direction * enemy.speed * step;
+      if (enemy.x <= enemy.minX) {
+        enemy.x = enemy.minX;
+        enemy.direction = 1;
+      } else if (enemy.x >= enemy.maxX) {
+        enemy.x = enemy.maxX;
+        enemy.direction = -1;
+      }
+
+      const overlaps = player.x < enemy.x + enemy.w &&
+        player.x + player.w > enemy.x &&
+        player.y < enemy.y + enemy.h &&
+        player.y + player.h > enemy.y;
+      if (overlaps && player.slam) {
+        enemy.alive = false;
+        emit(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, "#f19be2", 16, 4);
+        shake = Math.max(shake, 4);
+      } else if (overlaps) {
+        hurt();
+      }
+    }
+
     for (const platform of platforms) {
       const bottom = player.y + player.h;
       if (player.vy >= 0 && oldBottom <= platform.y &&
@@ -362,6 +445,42 @@
     ctx.fillRect(p.x + p.w * 0.25, p.y + 6, 24, 1);
   }
 
+  function drawEnemyPosts() {
+    for (const post of enemyPosts) {
+      ctx.fillStyle = "#191720";
+      ctx.fillRect(post.x, post.y - 13, 12, 13);
+      ctx.fillRect(post.x + 2, post.y - 18, 8, 5);
+      ctx.fillStyle = "#544354";
+      ctx.fillRect(post.x + 2, post.y - 13, 3, 8);
+      ctx.fillRect(post.x + 4, post.y - 19, 4, 2);
+      ctx.fillStyle = "rgba(201,151,216,.34)";
+      ctx.fillRect(post.x + 2, post.y - 13, 8, 1);
+    }
+  }
+
+  function drawEnemies() {
+    for (const enemy of enemies) {
+      if (!enemy.alive) continue;
+      const frame = Math.floor(elapsed * 7 + enemy.phase) % 2;
+      const sprite = enemySprites[enemy.variant][frame];
+      const bob = Math.sin(elapsed * 5 + enemy.phase) * 1.5;
+      ctx.save();
+      ctx.globalAlpha = 0.8;
+      ctx.fillStyle = "rgba(0,0,0,.4)";
+      ctx.beginPath();
+      ctx.ellipse(enemy.x + enemy.w / 2, enemy.y + enemy.h + 1, 15, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.imageSmoothingEnabled = false;
+      ctx.translate(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2 + bob);
+      ctx.scale(enemy.direction, 1);
+      ctx.shadowColor = sprite === enemySprites[enemy.variant][0] ? "#e58bc4" : "#c27cec";
+      ctx.shadowBlur = 10;
+      ctx.drawImage(sprite, -16, -18, 32, 36);
+      ctx.restore();
+    }
+  }
+
   function drawSeal(seal) {
     if (seal.broken) {
       ctx.globalAlpha = 0.24;
@@ -451,7 +570,9 @@
     if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     drawBackground();
     for (const platform of platforms) drawPlatform(platform);
+    drawEnemyPosts();
     seals.forEach(drawSeal);
+    drawEnemies();
     if (wave) {
       ctx.globalAlpha = Math.max(0, wave.life / 0.55);
       ctx.strokeStyle = "#d4a7ff"; ctx.lineWidth = 4;

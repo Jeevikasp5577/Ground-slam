@@ -40,12 +40,14 @@
       title: "STEP 01  /  THE OUTER WARDENS",
       instruction: "SLAM BESIDE THE PILLAR TO STUN BOTH WARDENS",
       enemies: [0, 1],
+      targetGroups: [[0, 1]],
       complete: false
     },
     {
       title: "STEP 02  /  THE INNER WARDENS",
       instruction: "CROSS THE CENTRAL BARRIER; SLAM BESIDE THE FAR PILLAR",
       enemies: [2, 3],
+      targetGroups: [[2, 3]],
       complete: false
     }
   ];
@@ -87,15 +89,10 @@
     ],
     encounters: [
       {
-        title: "LEVEL 02 / STEP 01  -  CINDER WATCH",
-        instruction: "SLAM BESIDE THE OBSIDIAN SPIRE TO STUN BOTH",
-        enemies: [0, 1],
-        complete: false
-      },
-      {
-        title: "LEVEL 02 / STEP 02  -  THE VAULT SENTRIES",
-        instruction: "CROSS THE ASHEN BARRIER; STUN BOTH VAULT SENTRIES",
-        enemies: [2, 3],
+        title: "LEVEL 02  /  THE CINDER VAULT",
+        instruction: "STUN BOTH GROUPS IN SEPARATE AREAS; POSITION EACH SLAM",
+        enemies: [0, 1, 2, 3],
+        targetGroups: [[0, 1], [2, 3]],
         complete: false
       }
     ],
@@ -123,7 +120,12 @@
   let enemyPosts = levelOne.enemyPosts;
   let obstacles = levelOne.obstacles;
   let enemies = levelOne.enemies.map((enemy) => ({ ...enemy }));
-  let encounters = levelOne.encounters.map((encounter) => ({ ...encounter, enemies: [...encounter.enemies] }));
+  let encounters = levelOne.encounters.map((encounter) => ({
+    ...encounter,
+    enemies: [...encounter.enemies],
+    targetGroups: encounter.targetGroups.map((group) => [...group]),
+    completedGroups: encounter.targetGroups.map(() => false)
+  }));
   let seals = levelOne.seals.map((seal) => ({ ...seal }));
   const player = { x: levelOne.spawn.x, y: levelOne.spawn.y, vx: 0, vy: 0, w: 30, h: 48, grounded: false, facing: 1, slam: false, slamCooldown: 0, invulnerable: 0 };
   const playerSprites = createPlayerSprites();
@@ -303,7 +305,12 @@
     enemyPosts = currentLevel.enemyPosts;
     obstacles = currentLevel.obstacles;
     enemies = currentLevel.enemies.map((enemy) => ({ ...enemy }));
-    encounters = currentLevel.encounters.map((encounter) => ({ ...encounter, enemies: [...encounter.enemies] }));
+    encounters = currentLevel.encounters.map((encounter) => ({
+      ...encounter,
+      enemies: [...encounter.enemies],
+      targetGroups: encounter.targetGroups.map((group) => [...group]),
+      completedGroups: encounter.targetGroups.map(() => false)
+    }));
     seals = currentLevel.seals.map((seal) => ({ ...seal }));
     activeEncounter = 0;
     encounters.forEach((encounter) => { encounter.complete = false; });
@@ -456,7 +463,8 @@
     resolveObstacleCollisions(oldX, oldY, oldBottom);
 
     for (const enemy of enemies) {
-      if (!enemy.alive || enemy.group !== activeEncounter || enemy.secured) continue;
+      if (!enemy.alive || enemy.secured ||
+          !encounters[activeEncounter].enemies.includes(enemies.indexOf(enemy))) continue;
       enemy.stun = Math.max(0, enemy.stun - dt);
       if (enemy.stun === 0) {
         enemy.x += enemy.direction * enemy.speed * step;
@@ -500,7 +508,8 @@
     if (wave) {
       wave.radius = Math.min(wave.radius + 500 * dt, wave.maxRadius);
       for (const enemy of enemies) {
-        if (!enemy.alive || enemy.group !== activeEncounter || enemy.secured ||
+        if (!enemy.alive || enemy.secured ||
+            !encounters[activeEncounter].enemies.includes(enemies.indexOf(enemy)) ||
             wave.stunnedEnemies.has(enemy)) continue;
         const distance = Math.hypot(
           enemy.x + enemy.w / 2 - wave.x,
@@ -516,25 +525,35 @@
       if (wave.life <= 0) wave = null;
     }
     const encounter = encounters[activeEncounter];
-    if (encounter && encounter.enemies.every((index) => enemies[index].stun > 0)) {
-      encounter.complete = true;
-      for (const index of encounter.enemies) {
-        enemies[index].secured = true;
-        enemies[index].stun = 0;
-      }
-      if (activeEncounter + 1 < encounters.length) {
-        activeEncounter++;
-        health = 3;
-        player.invulnerable = 1.5;
-        announce();
-        emit(640, 138, "#c8a4ed", 22, 3);
-      } else if (currentLevelIndex + 1 < levels.length) {
-        loadLevel(currentLevelIndex + 1, 1.5);
-        announce();
-        emit(W / 2, 138, "#ffb274", 32, 4);
-      } else {
-        state = "won";
-        announce();
+    if (encounter) {
+      encounter.targetGroups.forEach((group, groupIndex) => {
+        if (encounter.completedGroups[groupIndex] ||
+            !group.every((index) => enemies[index].stun > 0)) return;
+        encounter.completedGroups[groupIndex] = true;
+        for (const index of group) {
+          enemies[index].secured = true;
+          enemies[index].stun = 0;
+        }
+        const groupCenter = group.reduce((sum, index) => sum + enemies[index].x + enemies[index].w / 2, 0) / group.length;
+        emit(groupCenter, enemies[group[0]].y + enemies[group[0]].h / 2, "#c8a4ed", 16, 3);
+      });
+
+      if (encounter.completedGroups.every(Boolean)) {
+        encounter.complete = true;
+        if (activeEncounter + 1 < encounters.length) {
+          activeEncounter++;
+          health = 3;
+          player.invulnerable = 1.5;
+          announce();
+          emit(640, 138, "#c8a4ed", 22, 3);
+        } else if (currentLevelIndex + 1 < levels.length) {
+          loadLevel(currentLevelIndex + 1, 1.5);
+          announce();
+          emit(W / 2, 138, "#ffb274", 32, 4);
+        } else {
+          state = "won";
+          announce();
+        }
       }
     }
     shake = Math.max(0, shake - 24 * dt);

@@ -38,13 +38,13 @@
   const encounters = [
     {
       title: "STEP 01  /  THE OUTER WARDENS",
-      instruction: "JUMP, THEN SLAM BESIDE THE PILLAR TO STUN BOTH",
+      instruction: "SLAM BESIDE THE PILLAR TO STUN BOTH WARDENS",
       enemies: [0, 1],
       complete: false
     },
     {
       title: "STEP 02  /  THE INNER WARDENS",
-      instruction: "REACH THE FAR PLATFORM AND STUN BOTH WARDENS",
+      instruction: "CROSS THE CENTRAL BARRIER; SLAM BESIDE THE FAR PILLAR",
       enemies: [2, 3],
       complete: false
     }
@@ -306,6 +306,29 @@
     if (health <= 0) { state = "lost"; announce(); }
   }
 
+  function resolveObstacleCollisions(oldX, oldY, oldBottom) {
+    for (const obstacle of obstacles) {
+      const overlapsX = player.x < obstacle.x + obstacle.w && player.x + player.w > obstacle.x;
+      const overlapsY = player.y < obstacle.y + obstacle.h && player.y + player.h > obstacle.y;
+      if (!overlapsX || !overlapsY) continue;
+
+      if (player.vy >= 0 && oldBottom <= obstacle.y) {
+        player.y = obstacle.y - player.h;
+        if (player.slam) impact();
+        else { player.vy = 0; player.grounded = true; }
+      } else if (player.vy < 0 && oldY >= obstacle.y + obstacle.h) {
+        player.y = obstacle.y + obstacle.h;
+        player.vy = 0;
+      } else if (player.vx > 0 && oldX + player.w <= obstacle.x) {
+        player.x = obstacle.x - player.w;
+        player.vx = 0;
+      } else if (player.vx < 0 && oldX >= obstacle.x + obstacle.w) {
+        player.x = obstacle.x + obstacle.w;
+        player.vx = 0;
+      }
+    }
+  }
+
   function update(dt) {
     elapsed += dt;
     if (state !== "playing") {
@@ -343,6 +366,8 @@
     if (player.slam) player.vy = Math.min(player.vy + 1.5 * step, 23);
     else player.vy = Math.min(player.vy + 0.62 * step, 14);
 
+    const oldX = player.x;
+    const oldY = player.y;
     const oldBottom = player.y + player.h;
     player.x += player.vx * step;
     player.y += player.vy * step;
@@ -355,8 +380,10 @@
       if (player.vx > 0) player.vx = 0;
     }
 
+    resolveObstacleCollisions(oldX, oldY, oldBottom);
+
     for (const enemy of enemies) {
-      if (!enemy.alive) continue;
+      if (!enemy.alive || enemy.group !== activeEncounter || enemy.secured) continue;
       enemy.stun = Math.max(0, enemy.stun - dt);
       if (enemy.stun === 0) {
         enemy.x += enemy.direction * enemy.speed * step;
@@ -413,6 +440,22 @@
       }
       wave.life -= dt;
       if (wave.life <= 0) wave = null;
+    }
+    const encounter = encounters[activeEncounter];
+    if (encounter && encounter.enemies.every((index) => enemies[index].stun > 0)) {
+      encounter.complete = true;
+      for (const index of encounter.enemies) {
+        enemies[index].secured = true;
+        enemies[index].stun = 0;
+      }
+      if (activeEncounter + 1 < encounters.length) {
+        activeEncounter++;
+        announce();
+        emit(640, 138, "#c8a4ed", 22, 3);
+      } else {
+        state = "won";
+        announce();
+      }
     }
     shake = Math.max(0, shake - 24 * dt);
     flash = Math.max(0, flash - dt);

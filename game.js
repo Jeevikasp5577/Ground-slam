@@ -329,11 +329,16 @@
   }
 
   function announce() {
+    const encounter = encounters[activeEncounter];
+    const securedGroups = encounter.completedGroups.filter(Boolean).length;
+    const instruction = currentLevelIndex === 1 && encounter.completedGroups[0]
+      ? "FIRST TARGET GROUP SECURED; MOVE TO THE FAR GROUP"
+      : encounter.instruction;
     const message = state === "won"
       ? "Both levels complete. Both enemy groups in each level stunned. Press R to replay Level 2."
       : state === "lost"
         ? "The impact took its toll. Press R to try again."
-        : `${currentLevel.name}. ${encounters[activeEncounter].title}. ${encounters[activeEncounter].instruction}. Move with A and D or arrow keys, jump with Space or W, and slam with S or Shift.`;
+        : `${currentLevel.name}. ${encounter.title}. ${instruction}. Target groups secured ${securedGroups}/${encounter.targetGroups.length}. Move with A and D or arrow keys, jump with Space or W, and slam with S or Shift.`;
     if (announcedState !== message) {
       status.textContent = message;
       announcedState = message;
@@ -526,10 +531,12 @@
     }
     const encounter = encounters[activeEncounter];
     if (encounter) {
+      let completedTargetGroup = false;
       encounter.targetGroups.forEach((group, groupIndex) => {
         if (encounter.completedGroups[groupIndex] ||
             !group.every((index) => enemies[index].stun > 0)) return;
         encounter.completedGroups[groupIndex] = true;
+        completedTargetGroup = true;
         for (const index of group) {
           enemies[index].secured = true;
           enemies[index].stun = 0;
@@ -538,6 +545,7 @@
         emit(groupCenter, enemies[group[0]].y + enemies[group[0]].h / 2, "#c8a4ed", 16, 3);
       });
 
+      if (completedTargetGroup && !encounter.completedGroups.every(Boolean)) announce();
       if (encounter.completedGroups.every(Boolean)) {
         encounter.complete = true;
         if (activeEncounter + 1 < encounters.length) {
@@ -857,7 +865,12 @@
     ctx.fillText(encounter.title, W / 2, 106);
     ctx.fillStyle = "#bdabc9";
     ctx.font = "10px 'DM Mono', monospace";
-    ctx.fillText(encounter.instruction, W / 2, 124);
+    ctx.fillText(
+      currentLevelIndex === 1 && encounter.completedGroups[0]
+        ? "FIRST TARGET GROUP SECURED; MOVE TO THE FAR GROUP"
+        : encounter.instruction,
+      W / 2, 124
+    );
     ctx.textAlign = "left";
 
     ctx.fillStyle = "rgba(12,12,20,.62)";

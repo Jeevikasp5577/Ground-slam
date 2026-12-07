@@ -68,7 +68,9 @@
       { x: 940, y: 445, w: 270, h: 20 },
       { x: 240, y: 320, w: 210, h: 20 },
       { x: 690, y: 290, w: 230, h: 20 },
-      { x: 485, y: 190, w: 260, h: 20 }
+      { x: 485, y: 190, w: 260, h: 20 },
+      { x: 340, y: 480, w: 110, h: 16, moving: true, baseX: 340, baseY: 480, rangeX: 68, rangeY: 0, speed: 0.9, phase: 0.6 },
+      { x: 815, y: 380, w: 120, h: 16, moving: true, baseX: 815, baseY: 380, rangeX: 0, rangeY: 34, speed: 1.1, phase: 2 }
     ],
     enemyPosts: [
       { x: 82, y: 525 }, { x: 316, y: 525 },
@@ -81,6 +83,14 @@
       { x: 1070, y: 411, w: 22, h: 34 },
       { x: 620, y: 562, w: 58, h: 70 }
     ],
+    movingHazards: [
+      { x: 520, y: 365, baseX: 520, baseY: 365, rangeX: 72, rangeY: 0, speed: 1.35, phase: 0.4, radius: 15 },
+      { x: 770, y: 455, baseX: 770, baseY: 455, rangeX: 0, rangeY: 58, speed: 1.1, phase: 2, radius: 14 }
+    ],
+    rotatingObstacles: [
+      { x: 610, y: 350, length: 136, thickness: 12, speed: 0.9, angle: 0.3 },
+      { x: 810, y: 265, length: 104, thickness: 10, speed: -1.15, angle: 0.8 }
+    ],
     enemies: [
       { x: 140, spawnX: 140, y: 495, w: 26, h: 30, minX: 112, maxX: 166, direction: 1, spawnDirection: 1, speed: 0.95, phase: 0.6, variant: 2, group: 0, stun: 0, secured: false, alive: true },
       { x: 236, spawnX: 236, y: 495, w: 26, h: 30, minX: 218, maxX: 282, direction: -1, spawnDirection: -1, speed: 0.85, phase: 1.8, variant: 1, group: 0, stun: 0, secured: false, alive: true },
@@ -90,7 +100,7 @@
     encounters: [
       {
         title: "LEVEL 02  /  THE CINDER VAULT",
-        instruction: "STUN BOTH GROUPS IN SEPARATE AREAS; POSITION EACH SLAM",
+        instruction: "DODGE EMBERS AND BLADES; POSITION A LANDING SLAM IN EACH AREA",
         enemies: [0, 1, 2, 3],
         targetGroups: [[0, 1], [2, 3]],
         complete: false
@@ -109,6 +119,8 @@
     platforms: levelOnePlatforms,
     enemyPosts: levelOneEnemyPosts,
     obstacles: levelOneObstacles,
+    movingHazards: [],
+    rotatingObstacles: [],
     enemies: levelOneEnemies,
     encounters: levelOneEncounters,
     seals: levelOneSeals
@@ -119,6 +131,8 @@
   let platforms = levelOne.platforms;
   let enemyPosts = levelOne.enemyPosts;
   let obstacles = levelOne.obstacles;
+  let movingHazards = levelOne.movingHazards;
+  let rotatingObstacles = levelOne.rotatingObstacles;
   let enemies = levelOne.enemies.map((enemy) => ({ ...enemy }));
   let encounters = levelOne.encounters.map((encounter) => ({
     ...encounter,
@@ -127,7 +141,7 @@
     completedGroups: encounter.targetGroups.map(() => false)
   }));
   let seals = levelOne.seals.map((seal) => ({ ...seal }));
-  const player = { x: levelOne.spawn.x, y: levelOne.spawn.y, vx: 0, vy: 0, w: 30, h: 48, grounded: false, facing: 1, slam: false, slamCooldown: 0, invulnerable: 0 };
+  const player = { x: levelOne.spawn.x, y: levelOne.spawn.y, vx: 0, vy: 0, w: 30, h: 48, grounded: false, supportPlatform: null, facing: 1, slam: false, slamCooldown: 0, invulnerable: 0 };
   const playerSprites = createPlayerSprites();
   const enemySprites = createEnemySprites();
   const particles = [];
@@ -301,9 +315,17 @@
   function loadLevel(index, gracePeriod = 0) {
     currentLevelIndex = index;
     currentLevel = levels[index];
-    platforms = currentLevel.platforms;
+    platforms = currentLevel.platforms.map((platform) => ({
+      ...platform,
+      x: platform.baseX === undefined ? platform.x : platform.baseX,
+      y: platform.baseY === undefined ? platform.y : platform.baseY,
+      deltaX: 0,
+      deltaY: 0
+    }));
     enemyPosts = currentLevel.enemyPosts;
     obstacles = currentLevel.obstacles;
+    movingHazards = currentLevel.movingHazards.map((hazard) => ({ ...hazard }));
+    rotatingObstacles = currentLevel.rotatingObstacles.map((obstacle) => ({ ...obstacle }));
     enemies = currentLevel.enemies.map((enemy) => ({ ...enemy }));
     encounters = currentLevel.encounters.map((encounter) => ({
       ...encounter,
@@ -316,7 +338,7 @@
     encounters.forEach((encounter) => { encounter.complete = false; });
     player.x = currentLevel.spawn.x; player.y = currentLevel.spawn.y;
     player.vx = 0; player.vy = 0; player.facing = 1;
-    player.grounded = false; player.slam = false; player.slamCooldown = 0;
+    player.grounded = false; player.supportPlatform = null; player.slam = false; player.slamCooldown = 0;
     player.invulnerable = gracePeriod;
     health = 3; wave = null; shake = 0; flash = 0;
     particles.length = 0;
@@ -384,6 +406,8 @@
     if (player.invulnerable > 0) return;
     health--;
     player.invulnerable = 1.1;
+    player.slam = false;
+    player.supportPlatform = null;
     player.vy = -9;
     player.vx = -player.facing * 5;
     shake = 7;
@@ -414,12 +438,72 @@
     }
   }
 
+  function updateMovingObjects(dt) {
+    for (const platform of platforms) {
+      if (!platform.moving) continue;
+      const oldX = platform.x;
+      const oldY = platform.y;
+      const phase = elapsed * platform.speed + platform.phase;
+      platform.x = platform.baseX + Math.sin(phase) * platform.rangeX;
+      platform.y = platform.baseY + Math.sin(phase) * platform.rangeY;
+      platform.deltaX = platform.x - oldX;
+      platform.deltaY = platform.y - oldY;
+    }
+    for (const hazard of movingHazards) {
+      const phase = elapsed * hazard.speed + hazard.phase;
+      hazard.x = hazard.baseX + Math.sin(phase) * hazard.rangeX;
+      hazard.y = hazard.baseY + Math.sin(phase) * hazard.rangeY;
+    }
+    for (const obstacle of rotatingObstacles) obstacle.angle += obstacle.speed * dt;
+  }
+
+  function movingHazardTouchesPlayer(hazard, playerX, playerY) {
+    const closestX = Math.max(playerX, Math.min(hazard.x, playerX + player.w));
+    const closestY = Math.max(playerY, Math.min(hazard.y, playerY + player.h));
+    return Math.hypot(hazard.x - closestX, hazard.y - closestY) <= hazard.radius;
+  }
+
+  function rotatingObstacleTouchesPlayer(obstacle, playerX, playerY) {
+    const dx = playerX + player.w / 2 - obstacle.x;
+    const dy = playerY + player.h / 2 - obstacle.y;
+    const cosine = Math.cos(obstacle.angle);
+    const sine = Math.sin(obstacle.angle);
+    const localX = dx * cosine + dy * sine;
+    const localY = -dx * sine + dy * cosine;
+    const playerHalfWidth = Math.abs(cosine) * player.w / 2 + Math.abs(sine) * player.h / 2;
+    const playerHalfHeight = Math.abs(sine) * player.w / 2 + Math.abs(cosine) * player.h / 2;
+    return Math.abs(localX) <= obstacle.length / 2 + playerHalfWidth &&
+      Math.abs(localY) <= obstacle.thickness / 2 + playerHalfHeight;
+  }
+
+  function collideWithHazards(oldX, oldY) {
+    const distance = Math.max(Math.abs(player.x - oldX), Math.abs(player.y - oldY));
+    const steps = Math.max(1, Math.ceil(distance / 8));
+    for (let step = 0; step <= steps; step++) {
+      const progress = step / steps;
+      const sampleX = oldX + (player.x - oldX) * progress;
+      const sampleY = oldY + (player.y - oldY) * progress;
+      for (const hazard of movingHazards) {
+        if (movingHazardTouchesPlayer(hazard, sampleX, sampleY)) hurt();
+      }
+      for (const obstacle of rotatingObstacles) {
+        if (rotatingObstacleTouchesPlayer(obstacle, sampleX, sampleY)) hurt();
+      }
+    }
+  }
+
   function update(dt) {
     elapsed += dt;
     if (state !== "playing") {
       for (const p of particles) { p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.life -= dt; }
       for (let i = particles.length - 1; i >= 0; i--) if (particles[i].life <= 0) particles.splice(i, 1);
       return;
+    }
+    const previousSupport = player.supportPlatform;
+    updateMovingObjects(dt);
+    if (player.grounded && previousSupport) {
+      player.x += previousSupport.deltaX || 0;
+      player.y += previousSupport.deltaY || 0;
     }
     player.slamCooldown = Math.max(0, player.slamCooldown - dt);
 
@@ -457,6 +541,7 @@
     player.x += player.vx * step;
     player.y += player.vy * step;
     player.grounded = false;
+    player.supportPlatform = null;
     if (player.x <= 12) {
       player.x = 12;
       if (player.vx < 0) player.vx = 0;
@@ -491,12 +576,15 @@
       }
     }
 
+    collideWithHazards(oldX, oldY);
+
     for (const platform of platforms) {
       const bottom = player.y + player.h;
       if (player.vy >= 0 && oldBottom <= platform.y &&
           bottom >= platform.y && player.x + player.w > platform.x &&
           player.x < platform.x + platform.w) {
         player.y = platform.y - player.h;
+        player.supportPlatform = platform;
         if (player.slam) impact();
         else { player.vy = 0; player.grounded = true; }
         break;
@@ -702,6 +790,12 @@
     }
     ctx.fillStyle = "rgba(172,132,195,.34)";
     ctx.fillRect(p.x + p.w * 0.25, p.y + 6, 24, 1);
+    if (p.moving) {
+      ctx.fillStyle = "#ffba79";
+      ctx.fillRect(p.x + 7, p.y + 5, p.w - 14, 2);
+      ctx.fillStyle = "#1b151d";
+      for (let x = p.x + 12; x < p.x + p.w - 8; x += 22) ctx.fillRect(x, p.y + 10, 5, 3);
+    }
   }
 
   function drawEnemyPosts() {
@@ -731,6 +825,46 @@
       ctx.fillRect(obstacle.x + obstacle.w - 7, obstacle.y + 10, 3, obstacle.h - 13);
       ctx.fillStyle = "rgba(205,174,221,.3)";
       ctx.fillRect(obstacle.x + 4, obstacle.y + 5, obstacle.w - 8, 1);
+    }
+  }
+
+  function drawMovingHazards() {
+    for (const hazard of movingHazards) {
+      const glow = ctx.createRadialGradient(hazard.x, hazard.y, 2, hazard.x, hazard.y, hazard.radius * 2.8);
+      glow.addColorStop(0, "rgba(255,188,112,.5)");
+      glow.addColorStop(1, "rgba(255,95,67,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(hazard.x - hazard.radius * 3, hazard.y - hazard.radius * 3, hazard.radius * 6, hazard.radius * 6);
+      ctx.save();
+      ctx.shadowColor = "#ff714d";
+      ctx.shadowBlur = 17;
+      ctx.fillStyle = "#e64e4a";
+      ctx.beginPath(); ctx.arc(hazard.x, hazard.y, hazard.radius, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#ffc17c";
+      ctx.beginPath(); ctx.arc(hazard.x - 4, hazard.y - 4, hazard.radius * 0.42, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawRotatingObstacles() {
+    for (const obstacle of rotatingObstacles) {
+      ctx.save();
+      ctx.translate(obstacle.x, obstacle.y);
+      ctx.rotate(obstacle.angle);
+      ctx.shadowColor = "#ff8056";
+      ctx.shadowBlur = 13;
+      ctx.fillStyle = "#20171d";
+      ctx.fillRect(-obstacle.length / 2, -obstacle.thickness / 2, obstacle.length, obstacle.thickness);
+      ctx.fillStyle = "#a34d48";
+      ctx.fillRect(-obstacle.length / 2 + 5, -obstacle.thickness / 2 + 2, obstacle.length - 10, obstacle.thickness - 4);
+      ctx.fillStyle = "#f3a166";
+      for (let x = -obstacle.length / 2 + 12; x < obstacle.length / 2 - 8; x += 22) {
+        ctx.fillRect(x, -1, 8, 2);
+      }
+      ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.fillStyle = "#e7a260"; ctx.fill();
+      ctx.restore();
     }
   }
 
@@ -881,7 +1015,7 @@
     ctx.fillStyle = "#a59aaa";
     ctx.fillText(
       currentLevelIndex === 1
-        ? "STUN BOTH TARGET GROUPS WITH WELL-PLACED SHOCKWAVES"
+        ? "DODGE HAZARDS; STUN BOTH GROUPS WITH WELL-PLACED SLAMS"
         : "STUN THE ACTIVE GROUP WITH A LANDING SHOCKWAVE",
       W - 30, H - 28
     );
@@ -895,6 +1029,8 @@
     for (const platform of platforms) drawPlatform(platform);
     drawEnemyPosts();
     drawObstacles();
+    drawMovingHazards();
+    drawRotatingObstacles();
     seals.forEach(drawSeal);
     drawEnemies();
     if (wave) {

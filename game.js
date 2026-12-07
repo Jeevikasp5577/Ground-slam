@@ -20,15 +20,34 @@
     { x: 510, y: 192, w: 260, h: 20 }
   ];
   const enemyPosts = [
-    { x: 140, y: 510 }, { x: 226, y: 510 }, { x: 350, y: 510 },
+    { x: 140, y: 510 }, { x: 350, y: 510 },
     { x: 502, y: 420 }, { x: 710, y: 420 },
     { x: 866, y: 508 }, { x: 1104, y: 508 }
   ];
+  const obstacles = [
+    { x: 226, y: 476, w: 20, h: 34 },
+    { x: 976, y: 474, w: 22, h: 34 },
+    { x: 616, y: 562, w: 48, h: 70 }
+  ];
   const enemies = [
-    { x: 166, spawnX: 166, y: 480, w: 26, h: 30, minX: 154, maxX: 198, direction: 1, spawnDirection: 1, speed: 1.05, phase: 0, variant: 0, stun: 0, alive: true },
-    { x: 267, spawnX: 267, y: 480, w: 26, h: 30, minX: 244, maxX: 320, direction: -1, spawnDirection: -1, speed: 0.9, phase: 1.5, variant: 1, stun: 0, alive: true },
-    { x: 548, spawnX: 548, y: 390, w: 26, h: 30, minX: 518, maxX: 676, direction: 1, spawnDirection: 1, speed: 1.15, phase: 2.4, variant: 2, stun: 0, alive: true },
-    { x: 930, spawnX: 930, y: 478, w: 26, h: 30, minX: 882, maxX: 1072, direction: -1, spawnDirection: -1, speed: 1, phase: 0.8, variant: 0, stun: 0, alive: true }
+    { x: 166, spawnX: 166, y: 480, w: 26, h: 30, minX: 154, maxX: 198, direction: 1, spawnDirection: 1, speed: 1.05, phase: 0, variant: 0, group: 0, stun: 0, secured: false, alive: true },
+    { x: 267, spawnX: 267, y: 480, w: 26, h: 30, minX: 244, maxX: 320, direction: -1, spawnDirection: -1, speed: 0.9, phase: 1.5, variant: 1, group: 0, stun: 0, secured: false, alive: true },
+    { x: 910, spawnX: 910, y: 478, w: 26, h: 30, minX: 882, maxX: 948, direction: 1, spawnDirection: 1, speed: 1.15, phase: 2.4, variant: 2, group: 1, stun: 0, secured: false, alive: true },
+    { x: 1010, spawnX: 1010, y: 478, w: 26, h: 30, minX: 1004, maxX: 1072, direction: -1, spawnDirection: -1, speed: 1, phase: 0.8, variant: 0, group: 1, stun: 0, secured: false, alive: true }
+  ];
+  const encounters = [
+    {
+      title: "STEP 01  /  THE OUTER WARDENS",
+      instruction: "JUMP, THEN SLAM BESIDE THE PILLAR TO STUN BOTH",
+      enemies: [0, 1],
+      complete: false
+    },
+    {
+      title: "STEP 02  /  THE INNER WARDENS",
+      instruction: "REACH THE FAR PLATFORM AND STUN BOTH WARDENS",
+      enemies: [2, 3],
+      complete: false
+    }
   ];
   const seals = [
     { x: 246, y: 478, broken: false, pulse: 0.4 },
@@ -53,6 +72,7 @@
   let wave = null;
   let health = 3;
   let state = "playing";
+  let activeEncounter = 0;
   let announcedState = "";
 
   function resize() {
@@ -208,10 +228,13 @@
   function reset() {
     player.x = 110; player.y = 570; player.vx = 0; player.vy = 0;
     player.grounded = false; player.slam = false; player.slamCooldown = 0; player.invulnerable = 0;
+    activeEncounter = 0;
+    encounters.forEach((encounter) => { encounter.complete = false; });
     for (const enemy of enemies) {
       enemy.x = enemy.spawnX;
       enemy.direction = enemy.spawnDirection;
       enemy.stun = 0;
+      enemy.secured = false;
       enemy.alive = true;
     }
     health = 3; wave = null; shake = 0; flash = 0;
@@ -222,13 +245,14 @@
   }
 
   function announce() {
-    if (announcedState !== state) {
-      status.textContent = state === "won"
-        ? "All seals shattered. You are victorious. Press R to play again."
-        : state === "lost"
-          ? "The impact took its toll. Press R to try again."
-          : "Vertical Impact. Shatter all three seals. Move with A and D or arrow keys, jump with Space or W, and slam with S or Shift.";
-      announcedState = state;
+    const message = state === "won"
+      ? "Both enemy groups stunned. Area secured. Press R to play again."
+      : state === "lost"
+        ? "The impact took its toll. Press R to try again."
+        : `${encounters[activeEncounter].title}. ${encounters[activeEncounter].instruction}. Move with A and D or arrow keys, jump with Space or W, and slam with S or Shift.`;
+    if (announcedState !== message) {
+      status.textContent = message;
+      announcedState = message;
     }
   }
 

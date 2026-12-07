@@ -7,7 +7,7 @@
   const W = 1280;
   const H = 720;
   const SLAM_COOLDOWN = 0.9;
-  const SHOCKWAVE_RADIUS = 190;
+  const SHOCKWAVE_RADIUS = 210;
   const ENEMY_STUN_DURATION = 1.5;
   const keys = new Set();
   const platforms = [
@@ -26,14 +26,14 @@
   ];
   const obstacles = [
     { x: 226, y: 476, w: 20, h: 34 },
-    { x: 976, y: 474, w: 22, h: 34 },
+    { x: 932, y: 474, w: 22, h: 34 },
     { x: 616, y: 562, w: 48, h: 70 }
   ];
   const enemies = [
     { x: 166, spawnX: 166, y: 480, w: 26, h: 30, minX: 154, maxX: 198, direction: 1, spawnDirection: 1, speed: 1.05, phase: 0, variant: 0, group: 0, stun: 0, secured: false, alive: true },
     { x: 267, spawnX: 267, y: 480, w: 26, h: 30, minX: 244, maxX: 320, direction: -1, spawnDirection: -1, speed: 0.9, phase: 1.5, variant: 1, group: 0, stun: 0, secured: false, alive: true },
-    { x: 910, spawnX: 910, y: 478, w: 26, h: 30, minX: 882, maxX: 948, direction: 1, spawnDirection: 1, speed: 1.15, phase: 2.4, variant: 2, group: 1, stun: 0, secured: false, alive: true },
-    { x: 1010, spawnX: 1010, y: 478, w: 26, h: 30, minX: 1004, maxX: 1072, direction: -1, spawnDirection: -1, speed: 1, phase: 0.8, variant: 0, group: 1, stun: 0, secured: false, alive: true }
+    { x: 894, spawnX: 894, y: 478, w: 26, h: 30, minX: 882, maxX: 906, direction: 1, spawnDirection: 1, speed: 0.8, phase: 2.4, variant: 2, group: 1, stun: 0, secured: false, alive: true },
+    { x: 968, spawnX: 968, y: 478, w: 26, h: 30, minX: 958, maxX: 988, direction: -1, spawnDirection: -1, speed: 0.75, phase: 0.8, variant: 0, group: 1, stun: 0, secured: false, alive: true }
   ];
   const encounters = [
     {
@@ -666,11 +666,12 @@
       ctx.lineTo(x + 8, 64); ctx.lineTo(x + 2, 59); ctx.lineTo(x, 46); ctx.closePath(); ctx.fill();
     }
     ctx.shadowBlur = 0;
-    ctx.fillStyle = "#888394"; ctx.fillText("SEALS", 1046, 29);
-    seals.forEach((seal, i) => {
-      ctx.strokeStyle = seal.broken ? "#d29bf1" : "#665b70";
+    ctx.fillStyle = "#888394"; ctx.fillText("WARDENS", 1046, 29);
+    encounters[activeEncounter].enemies.forEach((index, i) => {
+      const enemy = enemies[index];
+      ctx.strokeStyle = enemy.stun > 0 || enemy.secured ? "#9feaff" : "#665b70";
       ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(1055 + i * 25, 51, 7, 0, Math.PI * 2);
-      if (seal.broken) { ctx.fillStyle = "#d29bf1"; ctx.fill(); } else ctx.stroke();
+      if (enemy.stun > 0 || enemy.secured) { ctx.fillStyle = "#9feaff"; ctx.fill(); } else ctx.stroke();
     });
     ctx.fillStyle = "#888394"; ctx.fillText("SLAM", 1144, 29);
     ctx.fillStyle = "#393342"; ctx.fillRect(1144, 43, 92, 5);
@@ -699,7 +700,7 @@
     ctx.fillStyle = "#aaa4b2"; ctx.font = "11px 'DM Mono', monospace";
     ctx.fillText("A / D  MOVE     SPACE  JUMP     S  IMPACT", 38, H - 28);
     ctx.textAlign = "right";
-    ctx.fillStyle = "#a59aaa"; ctx.fillText("BREAK THE SEALS WITH A LANDING SHOCKWAVE", W - 30, H - 28);
+    ctx.fillStyle = "#a59aaa";     ctx.fillText("STUN THE ACTIVE GROUP WITH A LANDING SHOCKWAVE", W - 30, H - 28);
     ctx.textAlign = "left";
   }
 

@@ -427,7 +427,8 @@
     if (wave) {
       wave.radius = Math.min(wave.radius + 500 * dt, wave.maxRadius);
       for (const enemy of enemies) {
-        if (!enemy.alive || wave.stunnedEnemies.has(enemy)) continue;
+        if (!enemy.alive || enemy.group !== activeEncounter || enemy.secured ||
+            wave.stunnedEnemies.has(enemy)) continue;
         const distance = Math.hypot(
           enemy.x + enemy.w / 2 - wave.x,
           enemy.y + enemy.h / 2 - wave.y

@@ -22,6 +22,7 @@
     { x: 870, y: 258, broken: false, pulse: 2.6 }
   ];
   const player = { x: 110, y: 570, vx: 0, vy: 0, w: 30, h: 48, grounded: false, facing: 1, slam: false, invulnerable: 0 };
+  const playerSprites = createPlayerSprites();
   const particles = [];
   const stars = Array.from({ length: 95 }, (_, i) => ({
     x: (i * 197 + 31) % W,
@@ -48,6 +49,104 @@
   }
   window.addEventListener("resize", resize);
   resize();
+
+  function createPlayerSprites() {
+    const palette = {
+      ".": null,
+      c: "#17151f",
+      C: "#302538",
+      p: "#60446e",
+      P: "#9b68b4",
+      s: "#d0b4d7",
+      S: "#eee0e9",
+      e: "#f19be2",
+      b: "#74627a"
+    };
+
+    function makeSprite(pose, step) {
+      const sprite = document.createElement("canvas");
+      sprite.width = 20;
+      sprite.height = 26;
+      const spriteCtx = sprite.getContext("2d");
+      const pixels = (x, y, width, height, color) => {
+        spriteCtx.fillStyle = color;
+        spriteCtx.fillRect(x, y, width, height);
+      };
+
+      // Pixel blocks keep the character crisp when enlarged on the game canvas.
+      const rows = [
+        ".......cccccc.......",
+        "......cCCCCCCc......",
+        ".....ccCCCCCCcc.....",
+        ".....cCCCCCCCCc.....",
+        "....ccSSSSSSSScc....",
+        "....cSSSSSSSSSScc...",
+        "....cSSSSSSSSSScc...",
+        "....cSSSSeSSSSScc...",
+        ".....ccSSSSSScc......",
+        "......cccccccc.......",
+        ".......cCCCCc........",
+        "......cCCCCCCc.......",
+        ".....ccCCCCCCcc......",
+        ".....cCCPPCCCCCc.....",
+        "....ccCPPPPPCCCcc....",
+        "....cCCPPPPPPCCCc....",
+        "....cCCCPPPPPCCCc....",
+        ".....cCCPPPPCCCc.....",
+        "......ccCCCCCCc......",
+        "......cCCCCCCCc......",
+        ".....ccCCCCCCCcc.....",
+        "....cc..cc.cc..cc....",
+        "....c...cc.cc...c....",
+        "....c...cc.cc...c....",
+        "....cc..cc.cc..cc....",
+        ".....cccc..cccc......"
+      ];
+
+      rows.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          const color = palette[row[x]];
+          if (color) pixels(x, y, 1, 1, color);
+        }
+      });
+
+      pixels(4, 17, 2, 4, palette.b);
+      pixels(4, 17, 1, 3, palette.P);
+
+      if (pose === "walk") {
+        pixels(5, 21, 4, 4, palette.c);
+        pixels(11, 21, 4, 4, palette.c);
+        if (step) {
+          pixels(4, 23, 5, 2, palette.c);
+          pixels(11, 22, 4, 2, palette.c);
+          pixels(5, 24, 4, 1, palette.b);
+        } else {
+          pixels(5, 22, 4, 2, palette.c);
+          pixels(10, 23, 5, 2, palette.c);
+          pixels(11, 24, 4, 1, palette.b);
+        }
+      } else if (pose === "jump") {
+        pixels(5, 21, 4, 2, palette.c);
+        pixels(9, 22, 4, 2, palette.c);
+        pixels(11, 23, 4, 2, palette.c);
+        pixels(5, 23, 4, 2, palette.c);
+      } else if (pose === "slam") {
+        pixels(3, 17, 4, 2, palette.P);
+        pixels(13, 17, 4, 2, palette.P);
+        pixels(4, 21, 5, 3, palette.c);
+        pixels(10, 21, 5, 3, palette.c);
+      }
+
+      return sprite;
+    }
+
+    return {
+      idle: [makeSprite("idle", 0), makeSprite("idle", 1)],
+      walk: [makeSprite("walk", 0), makeSprite("walk", 1)],
+      jump: makeSprite("jump", 0),
+      slam: makeSprite("slam", 0)
+    };
+  }
 
   function reset() {
     player.x = 110; player.y = 570; player.vx = 0; player.vy = 0;
@@ -126,11 +225,12 @@
     const jumpPressed = keys.has("Space") || keys.has("ArrowUp") || keys.has("KeyW");
     const slamPressed = keys.has("ArrowDown") || keys.has("KeyS") || keys.has("ShiftLeft") || keys.has("ShiftRight");
 
+    const step = dt * 60;
     if (left !== right) {
-      player.vx += (right ? 1 : -1) * 0.72;
+      player.vx += (right ? 1 : -1) * 0.72 * step;
       player.facing = right ? 1 : -1;
     } else {
-      player.vx *= 0.78;
+      player.vx *= Math.pow(0.78, step);
     }
     player.vx = Math.max(-5.4, Math.min(5.4, player.vx));
 
@@ -148,10 +248,16 @@
     else player.vy = Math.min(player.vy + 0.62, 14);
 
     const oldBottom = player.y + player.h;
-    player.x += player.vx;
+    player.x += player.vx * step;
     player.y += player.vy;
     player.grounded = false;
-    player.x = Math.max(12, Math.min(W - player.w - 12, player.x));
+    if (player.x <= 12) {
+      player.x = 12;
+      if (player.vx < 0) player.vx = 0;
+    } else if (player.x >= W - player.w - 12) {
+      player.x = W - player.w - 12;
+      if (player.vx > 0) player.vx = 0;
+    }
 
     for (const platform of platforms) {
       const bottom = player.y + player.h;
@@ -280,30 +386,26 @@
   function drawPlayer() {
     if (player.invulnerable > 0 && Math.floor(elapsed * 14) % 2 === 0) return;
     const x = player.x, y = player.y;
+    const moving = player.grounded && Math.abs(player.vx) > 0.25;
+    const step = Math.floor(elapsed * 11) % 2;
+    const sprite = player.slam
+      ? playerSprites.slam
+      : !player.grounded
+        ? playerSprites.jump
+        : moving
+          ? playerSprites.walk[step]
+          : playerSprites.idle[Math.floor(elapsed * 2) % 2];
     ctx.save();
+    ctx.imageSmoothingEnabled = false;
     ctx.translate(x + player.w / 2, y + player.h);
     ctx.scale(player.facing, 1);
     ctx.fillStyle = "rgba(0,0,0,.35)";
     ctx.beginPath(); ctx.ellipse(0, 1, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#201c29";
-    ctx.beginPath(); ctx.moveTo(-10, -31); ctx.lineTo(-14, -5); ctx.lineTo(-5, -8); ctx.lineTo(0, -2);
-    ctx.lineTo(6, -8); ctx.lineTo(14, -4); ctx.lineTo(10, -33); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#473647";
-    ctx.beginPath(); ctx.moveTo(-9, -31); ctx.lineTo(-7, -9); ctx.lineTo(0, -4); ctx.lineTo(5, -10); ctx.lineTo(8, -31); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#c5bdc9";
-    ctx.beginPath(); ctx.arc(0, -38, 9, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#312b3a";
-    ctx.beginPath(); ctx.moveTo(-10, -39); ctx.lineTo(-8, -50); ctx.lineTo(0, -54); ctx.lineTo(8, -49);
-    ctx.lineTo(10, -38); ctx.lineTo(4, -41); ctx.lineTo(-3, -40); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#ec9aeb";
-    ctx.fillRect(2, -40, 4, 2);
-    ctx.fillStyle = "#6e6477"; ctx.fillRect(-13, -26, 5, 16);
-    ctx.fillStyle = "#c39aef"; ctx.fillRect(-12, -26, 2, 12);
-    ctx.fillStyle = "#34303d"; ctx.fillRect(-8, -5, 7, 4); ctx.fillRect(2, -5, 8, 4);
     if (player.slam) {
       ctx.shadowColor = "#cf8dff"; ctx.shadowBlur = 15; ctx.fillStyle = "#d2a0ff";
-      ctx.beginPath(); ctx.arc(0, -25, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -27, 16, 0, Math.PI * 2); ctx.fill();
     }
+    ctx.drawImage(sprite, -20, -52, 40, 52);
     ctx.restore();
   }
 

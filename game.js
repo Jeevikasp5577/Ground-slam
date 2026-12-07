@@ -69,8 +69,8 @@
       { x: 240, y: 320, w: 210, h: 20 },
       { x: 690, y: 290, w: 230, h: 20 },
       { x: 485, y: 190, w: 260, h: 20 },
-      { x: 340, y: 480, w: 110, h: 16, moving: true, baseX: 340, baseY: 480, rangeX: 68, rangeY: 0, speed: 0.9, phase: 0.6 },
-      { x: 815, y: 380, w: 120, h: 16, moving: true, baseX: 815, baseY: 380, rangeX: 0, rangeY: 34, speed: 1.1, phase: 2 }
+      { x: 340, y: 555, w: 110, h: 16, moving: true, baseX: 340, baseY: 555, rangeX: 68, rangeY: 0, speed: 0.9, phase: 0.6 },
+      { x: 815, y: 380, w: 120, h: 16, moving: true, baseX: 815, baseY: 380, rangeX: 0, rangeY: 18, speed: 1.1, phase: 2 }
     ],
     enemyPosts: [
       { x: 82, y: 525 }, { x: 316, y: 525 },
@@ -468,12 +468,18 @@
     const dy = playerY + player.h / 2 - obstacle.y;
     const cosine = Math.cos(obstacle.angle);
     const sine = Math.sin(obstacle.angle);
+    const absCosine = Math.abs(cosine);
+    const absSine = Math.abs(sine);
     const localX = dx * cosine + dy * sine;
     const localY = -dx * sine + dy * cosine;
-    const playerHalfWidth = Math.abs(cosine) * player.w / 2 + Math.abs(sine) * player.h / 2;
-    const playerHalfHeight = Math.abs(sine) * player.w / 2 + Math.abs(cosine) * player.h / 2;
-    return Math.abs(localX) <= obstacle.length / 2 + playerHalfWidth &&
-      Math.abs(localY) <= obstacle.thickness / 2 + playerHalfHeight;
+    const playerHalfWidth = player.w / 2;
+    const playerHalfHeight = player.h / 2;
+    const obstacleHalfLength = obstacle.length / 2;
+    const obstacleHalfThickness = obstacle.thickness / 2;
+    return Math.abs(localX) <= obstacleHalfLength + playerHalfWidth * absCosine + playerHalfHeight * absSine &&
+      Math.abs(localY) <= obstacleHalfThickness + playerHalfWidth * absSine + playerHalfHeight * absCosine &&
+      Math.abs(dx) <= playerHalfWidth + obstacleHalfLength * absCosine + obstacleHalfThickness * absSine &&
+      Math.abs(dy) <= playerHalfHeight + obstacleHalfLength * absSine + obstacleHalfThickness * absCosine;
   }
 
   function collideWithHazards(oldX, oldY) {

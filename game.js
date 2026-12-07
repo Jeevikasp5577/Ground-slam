@@ -866,6 +866,31 @@
     }
   }
 
+  function drawImpactRadius() {
+    if (!wave && !player.slam && (player.grounded || player.slamCooldown > 0)) return;
+    const centerX = wave ? wave.x : player.x + player.w / 2;
+    const centerY = wave ? wave.y : player.y + player.h;
+    ctx.save();
+    ctx.fillStyle = wave ? "rgba(212,167,255,.035)" : "rgba(212,167,255,.025)";
+    ctx.beginPath(); ctx.arc(centerX, centerY, SHOCKWAVE_RADIUS, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = wave ? "rgba(212,167,255,.62)" : "rgba(212,167,255,.38)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash(wave ? [5, 6] : [9, 8]);
+    ctx.lineDashOffset = -elapsed * 14;
+    ctx.beginPath(); ctx.arc(centerX, centerY, SHOCKWAVE_RADIUS, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    for (const index of encounters[activeEncounter].enemies) {
+      const enemy = enemies[index];
+      if (!enemy.alive || enemy.secured ||
+          distanceToEnemy(enemy, centerX, centerY) > SHOCKWAVE_RADIUS) continue;
+      ctx.strokeStyle = wave ? "rgba(159,234,255,.85)" : "rgba(159,234,255,.55)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(enemy.x - 4, enemy.y - 4, enemy.w + 8, enemy.h + 8);
+    }
+    ctx.restore();
+  }
+
   function drawMovingHazards() {
     for (const hazard of movingHazards) {
       const glow = ctx.createRadialGradient(hazard.x, hazard.y, 2, hazard.x, hazard.y, hazard.radius * 2.8);
@@ -959,6 +984,20 @@
     ctx.restore();
   }
 
+  function drawScorePopups() {
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = "500 14px 'DM Mono', monospace";
+    for (const popup of scorePopups) {
+      ctx.globalAlpha = Math.min(1, popup.life / popup.maxLife);
+      ctx.fillStyle = popup.color;
+      ctx.shadowColor = popup.color;
+      ctx.shadowBlur = 8;
+      ctx.fillText(popup.text, popup.x, popup.y);
+    }
+    ctx.restore();
+  }
+
   function drawPlayer() {
     if (player.invulnerable > 0 && Math.floor(elapsed * 14) % 2 === 0) return;
     const x = player.x, y = player.y;
@@ -997,6 +1036,11 @@
 
     ctx.fillStyle = "#888394"; ctx.font = "500 10px 'DM Mono', monospace";
     ctx.fillText("VITALITY", 922, 29);
+    ctx.fillStyle = "#888394";
+    ctx.fillText("IMPACT SCORE", 796, 29);
+    ctx.fillStyle = "#e2d4eb";
+    ctx.font = "500 14px 'DM Mono', monospace";
+    ctx.fillText(String(impactScore).padStart(6, "0"), 796, 54);
     for (let i = 0; i < 3; i++) {
       const x = 922 + i * 28;
       ctx.fillStyle = i < health ? "#ed91c9" : "#403947";
@@ -1067,6 +1111,7 @@
     for (const platform of platforms) drawPlatform(platform);
     drawEnemyPosts();
     drawObstacles();
+    drawImpactRadius();
     drawMovingHazards();
     drawRotatingObstacles();
     seals.forEach(drawSeal);
@@ -1085,6 +1130,7 @@
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
       ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size);
     }
+    drawScorePopups();
     ctx.globalAlpha = 1;
     ctx.restore();
     drawHUD();

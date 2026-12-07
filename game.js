@@ -289,10 +289,6 @@
         emit(seal.x, seal.y, "#f1b6ff", 30, 6);
       }
     }
-    if (seals.every((seal) => seal.broken)) {
-      state = "won";
-      announce();
-    }
   }
 
   function hurt() {
@@ -451,6 +447,8 @@
       }
       if (activeEncounter + 1 < encounters.length) {
         activeEncounter++;
+        health = 3;
+        player.invulnerable = 1.5;
         announce();
         emit(640, 138, "#c8a4ed", 22, 3);
       } else {

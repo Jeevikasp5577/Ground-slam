@@ -22,8 +22,8 @@
     { x: 866, y: 508 }, { x: 1104, y: 508 }
   ];
   const enemies = [
-    { x: 166, spawnX: 166, y: 480, w: 26, h: 30, minX: 154, maxX: 207, direction: 1, spawnDirection: 1, speed: 1.05, phase: 0, variant: 0, alive: true },
-    { x: 267, spawnX: 267, y: 480, w: 26, h: 30, minX: 244, maxX: 328, direction: -1, spawnDirection: -1, speed: 0.9, phase: 1.5, variant: 1, alive: true },
+    { x: 166, spawnX: 166, y: 480, w: 26, h: 30, minX: 154, maxX: 198, direction: 1, spawnDirection: 1, speed: 1.05, phase: 0, variant: 0, alive: true },
+    { x: 267, spawnX: 267, y: 480, w: 26, h: 30, minX: 244, maxX: 320, direction: -1, spawnDirection: -1, speed: 0.9, phase: 1.5, variant: 1, alive: true },
     { x: 548, spawnX: 548, y: 390, w: 26, h: 30, minX: 518, maxX: 676, direction: 1, spawnDirection: 1, speed: 1.15, phase: 2.4, variant: 2, alive: true },
     { x: 930, spawnX: 930, y: 478, w: 26, h: 30, minX: 882, maxX: 1072, direction: -1, spawnDirection: -1, speed: 1, phase: 0.8, variant: 0, alive: true }
   ];

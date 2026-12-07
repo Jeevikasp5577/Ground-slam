@@ -244,12 +244,12 @@
       player.vy = 17;
     }
 
-    if (player.slam) player.vy = Math.min(player.vy + 1.5, 23);
-    else player.vy = Math.min(player.vy + 0.62, 14);
+    if (player.slam) player.vy = Math.min(player.vy + 1.5 * step, 23);
+    else player.vy = Math.min(player.vy + 0.62 * step, 14);
 
     const oldBottom = player.y + player.h;
     player.x += player.vx * step;
-    player.y += player.vy;
+    player.y += player.vy * step;
     player.grounded = false;
     if (player.x <= 12) {
       player.x = 12;
@@ -261,7 +261,7 @@
 
     for (const platform of platforms) {
       const bottom = player.y + player.h;
-      if (player.vy >= 0 && oldBottom <= platform.y + 4 &&
+      if (player.vy >= 0 && oldBottom <= platform.y &&
           bottom >= platform.y && player.x + player.w > platform.x &&
           player.x < platform.x + platform.w) {
         player.y = platform.y - player.h;
@@ -495,8 +495,8 @@
   }
   window.addEventListener("keydown", (event) => {
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(event.code)) event.preventDefault();
+    if (!keysDown.has(event.code)) keys.add(event.code);
     keysDown.add(event.code);
-    keys.add(event.code);
     if ((state === "won" || state === "lost") && event.code === "KeyR") reset();
   });
   window.addEventListener("keyup", (event) => keysDown.delete(event.code));

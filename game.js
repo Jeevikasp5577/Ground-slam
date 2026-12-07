@@ -9,6 +9,9 @@
   const SLAM_COOLDOWN = 0.9;
   const SHOCKWAVE_RADIUS = 210;
   const ENEMY_STUN_DURATION = 1.5;
+  const IMPACT_HIT_SCORE = 100;
+  const IMPACT_PRECISION_BONUS = 100;
+  const IMPACT_GROUP_BONUS = 250;
   const keys = new Set();
   const levelOnePlatforms = [
     { x: 0, y: 632, w: W, h: 88, ground: true },
@@ -145,6 +148,7 @@
   const playerSprites = createPlayerSprites();
   const enemySprites = createEnemySprites();
   const particles = [];
+  const scorePopups = [];
   const stars = Array.from({ length: 95 }, (_, i) => ({
     x: (i * 197 + 31) % W,
     y: (i * 83 + 17) % 500,
@@ -157,6 +161,7 @@
   let shake = 0;
   let flash = 0;
   let wave = null;
+  let impactScore = 0;
   let health = 3;
   let state = "playing";
   let activeEncounter = 0;
@@ -346,6 +351,8 @@
   }
 
   function reset() {
+    impactScore = 0;
+    scorePopups.length = 0;
     loadLevel(currentLevelIndex);
     announce();
   }
@@ -376,6 +383,25 @@
         life: 0.45 + Math.random() * 0.65, maxLife: 1.1,
         size: 2 + Math.random() * 4, color
       });
+    }
+  }
+
+  function distanceToEnemy(enemy, x, y) {
+    const closestX = Math.max(enemy.x, Math.min(x, enemy.x + enemy.w));
+    const closestY = Math.max(enemy.y, Math.min(y, enemy.y + enemy.h));
+    return Math.hypot(x - closestX, y - closestY);
+  }
+
+  function showScorePopup(x, y, text, color) {
+    scorePopups.push({ x, y, text, color, life: 1.1, maxLife: 1.1 });
+  }
+
+  function updateScorePopups(dt) {
+    for (let i = scorePopups.length - 1; i >= 0; i--) {
+      const popup = scorePopups[i];
+      popup.y -= 24 * dt;
+      popup.life -= dt;
+      if (popup.life <= 0) scorePopups.splice(i, 1);
     }
   }
 
@@ -500,6 +526,7 @@
 
   function update(dt) {
     elapsed += dt;
+    updateScorePopups(dt);
     if (state !== "playing") {
       for (const p of particles) { p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.life -= dt; }
       for (let i = particles.length - 1; i >= 0; i--) if (particles[i].life <= 0) particles.splice(i, 1);
@@ -610,13 +637,14 @@
         if (!enemy.alive || enemy.secured ||
             !encounters[activeEncounter].enemies.includes(enemies.indexOf(enemy)) ||
             wave.stunnedEnemies.has(enemy)) continue;
-        const distance = Math.hypot(
-          enemy.x + enemy.w / 2 - wave.x,
-          enemy.y + enemy.h / 2 - wave.y
-        );
+        const distance = distanceToEnemy(enemy, wave.x, wave.y);
         if (distance <= wave.radius) {
           enemy.stun = ENEMY_STUN_DURATION;
           wave.stunnedEnemies.add(enemy);
+          const precision = Math.max(0, 1 - distance / wave.maxRadius);
+          const points = IMPACT_HIT_SCORE + Math.round(IMPACT_PRECISION_BONUS * precision);
+          impactScore += points;
+          showScorePopup(enemy.x + enemy.w / 2, enemy.y - 8, `+${points}`, "#b9f4ff");
           emit(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, "#9feaff", 10, 2.5);
         }
       }
@@ -637,6 +665,10 @@
         }
         const groupCenter = group.reduce((sum, index) => sum + enemies[index].x + enemies[index].w / 2, 0) / group.length;
         emit(groupCenter, enemies[group[0]].y + enemies[group[0]].h / 2, "#c8a4ed", 16, 3);
+        if (wave && group.every((index) => wave.stunnedEnemies.has(enemies[index]))) {
+          impactScore += IMPACT_GROUP_BONUS;
+          showScorePopup(groupCenter, enemies[group[0]].y - 24, `GROUP +${IMPACT_GROUP_BONUS}`, "#e4c4ff");
+        }
       });
 
       if (completedTargetGroup && !encounter.completedGroups.every(Boolean)) announce();

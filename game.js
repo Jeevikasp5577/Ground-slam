@@ -867,19 +867,24 @@
   }
 
   function drawImpactRadius() {
-    if (!wave && !player.slam && (player.grounded || player.slamCooldown > 0)) return;
+    if (!wave && !player.slam && player.slamCooldown > 0) return;
+    const groundedPreview = !wave && player.grounded && !player.slam;
     const centerX = wave ? wave.x : player.x + player.w / 2;
     const centerY = wave ? wave.y : player.y + player.h;
     ctx.save();
-    ctx.fillStyle = wave ? "rgba(212,167,255,.06)" : "rgba(212,167,255,.045)";
+    ctx.fillStyle = groundedPreview
+      ? "rgba(212,167,255,.055)"
+      : wave ? "rgba(212,167,255,.12)" : "rgba(212,167,255,.1)";
     ctx.beginPath(); ctx.arc(centerX, centerY, SHOCKWAVE_RADIUS, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = wave ? "rgba(225,193,255,.92)" : "rgba(212,167,255,.72)";
-    ctx.lineWidth = 4;
-    ctx.setLineDash(wave ? [9, 7] : [13, 9]);
-    ctx.lineDashOffset = -elapsed * 14;
+    ctx.strokeStyle = groundedPreview
+      ? "rgba(219,192,255,.68)"
+      : wave ? "rgba(235,211,255,.98)" : "rgba(219,192,255,.92)";
+    ctx.lineWidth = groundedPreview ? 4 : 6;
+    ctx.shadowColor = "#d4a7ff";
+    ctx.shadowBlur = groundedPreview ? 10 : 18;
     ctx.beginPath(); ctx.arc(centerX, centerY, SHOCKWAVE_RADIUS, 0, Math.PI * 2); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.lineWidth = 3;
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 6;
     ctx.beginPath();
     for (const angle of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
       const innerX = centerX + Math.cos(angle) * (SHOCKWAVE_RADIUS - 7);
@@ -895,8 +900,8 @@
       if (!enemy.alive || enemy.secured ||
           distanceToEnemy(enemy, centerX, centerY) > SHOCKWAVE_RADIUS) continue;
       ctx.strokeStyle = wave ? "rgba(159,234,255,.85)" : "rgba(159,234,255,.55)";
-      ctx.lineWidth = 3;
-      ctx.fillStyle = wave ? "rgba(159,234,255,.12)" : "rgba(159,234,255,.07)";
+      ctx.lineWidth = 5;
+      ctx.fillStyle = wave ? "rgba(159,234,255,.16)" : "rgba(159,234,255,.1)";
       ctx.fillRect(enemy.x - 4, enemy.y - 4, enemy.w + 8, enemy.h + 8);
       ctx.strokeRect(enemy.x - 4, enemy.y - 4, enemy.w + 8, enemy.h + 8);
     }

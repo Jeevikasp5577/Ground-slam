@@ -728,7 +728,8 @@
 
   function drawEnemies() {
     for (const enemy of enemies) {
-      if (!enemy.alive || enemy.group > activeEncounter) continue;
+      if (!enemy.alive || (!enemy.secured &&
+          !encounters[activeEncounter].enemies.includes(enemies.indexOf(enemy)))) continue;
       const stunned = enemy.stun > 0 || enemy.secured;
       const frame = stunned ? 0 : Math.floor(elapsed * 7 + enemy.phase) % 2;
       const sprite = enemySprites[enemy.variant][frame];
@@ -832,6 +833,11 @@
       ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(1055 + i * 25, 51, 7, 0, Math.PI * 2);
       if (enemy.stun > 0 || enemy.secured) { ctx.fillStyle = "#9feaff"; ctx.fill(); } else ctx.stroke();
     });
+    if (encounters[activeEncounter].targetGroups.length > 1) {
+      ctx.strokeStyle = "rgba(198,166,218,.35)";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(1092, 43); ctx.lineTo(1092, 59); ctx.stroke();
+    }
     ctx.fillStyle = "#888394"; ctx.fillText("SLAM", 1144, 29);
     ctx.fillStyle = "#393342"; ctx.fillRect(1144, 43, 92, 5);
     ctx.fillStyle = player.slamCooldown === 0 ? "#c795e4" : "#8c78a1";
@@ -859,7 +865,13 @@
     ctx.fillStyle = "#aaa4b2"; ctx.font = "11px 'DM Mono', monospace";
     ctx.fillText("A / D  MOVE     SPACE  JUMP     S  IMPACT", 38, H - 28);
     ctx.textAlign = "right";
-    ctx.fillStyle = "#a59aaa";     ctx.fillText("STUN THE ACTIVE GROUP WITH A LANDING SHOCKWAVE", W - 30, H - 28);
+    ctx.fillStyle = "#a59aaa";
+    ctx.fillText(
+      currentLevelIndex === 1
+        ? "STUN BOTH TARGET GROUPS WITH WELL-PLACED SHOCKWAVES"
+        : "STUN THE ACTIVE GROUP WITH A LANDING SHOCKWAVE",
+      W - 30, H - 28
+    );
     ctx.textAlign = "left";
   }
 

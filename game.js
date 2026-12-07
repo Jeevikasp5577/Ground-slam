@@ -10,7 +10,7 @@
   const SHOCKWAVE_RADIUS = 210;
   const ENEMY_STUN_DURATION = 1.5;
   const keys = new Set();
-  const platforms = [
+  const levelOnePlatforms = [
     { x: 0, y: 632, w: W, h: 88, ground: true },
     { x: 126, y: 510, w: 240, h: 20 },
     { x: 488, y: 420, w: 236, h: 20 },
@@ -19,23 +19,23 @@
     { x: 736, y: 290, w: 230, h: 20 },
     { x: 510, y: 192, w: 260, h: 20 }
   ];
-  const enemyPosts = [
+  const levelOneEnemyPosts = [
     { x: 140, y: 510 }, { x: 350, y: 510 },
     { x: 502, y: 420 }, { x: 710, y: 420 },
     { x: 866, y: 508 }, { x: 1104, y: 508 }
   ];
-  const obstacles = [
+  const levelOneObstacles = [
     { x: 226, y: 476, w: 20, h: 34 },
     { x: 932, y: 474, w: 22, h: 34 },
     { x: 616, y: 562, w: 48, h: 70 }
   ];
-  const enemies = [
+  const levelOneEnemies = [
     { x: 166, spawnX: 166, y: 480, w: 26, h: 30, minX: 154, maxX: 198, direction: 1, spawnDirection: 1, speed: 1.05, phase: 0, variant: 0, group: 0, stun: 0, secured: false, alive: true },
     { x: 267, spawnX: 267, y: 480, w: 26, h: 30, minX: 244, maxX: 320, direction: -1, spawnDirection: -1, speed: 0.9, phase: 1.5, variant: 1, group: 0, stun: 0, secured: false, alive: true },
     { x: 894, spawnX: 894, y: 478, w: 26, h: 30, minX: 882, maxX: 906, direction: 1, spawnDirection: 1, speed: 0.8, phase: 2.4, variant: 2, group: 1, stun: 0, secured: false, alive: true },
     { x: 968, spawnX: 968, y: 478, w: 26, h: 30, minX: 958, maxX: 988, direction: -1, spawnDirection: -1, speed: 0.75, phase: 0.8, variant: 0, group: 1, stun: 0, secured: false, alive: true }
   ];
-  const encounters = [
+  const levelOneEncounters = [
     {
       title: "STEP 01  /  THE OUTER WARDENS",
       instruction: "SLAM BESIDE THE PILLAR TO STUN BOTH WARDENS",
@@ -49,12 +49,83 @@
       complete: false
     }
   ];
-  const seals = [
+  const levelOneSeals = [
     { x: 246, y: 478, broken: false, pulse: 0.4 },
     { x: 611, y: 388, broken: false, pulse: 1.8 },
     { x: 870, y: 258, broken: false, pulse: 2.6 }
   ];
-  const player = { x: 110, y: 570, vx: 0, vy: 0, w: 30, h: 48, grounded: false, facing: 1, slam: false, slamCooldown: 0, invulnerable: 0 };
+  const levelTwo = {
+    name: "THE CINDER VAULT / SECTOR 02",
+    theme: "cinder",
+    spawn: { x: 34, y: 570 },
+    platforms: [
+      { x: 0, y: 632, w: W, h: 88, ground: true },
+      { x: 70, y: 525, w: 260, h: 20 },
+      { x: 380, y: 430, w: 240, h: 20 },
+      { x: 690, y: 520, w: 250, h: 20 },
+      { x: 940, y: 445, w: 270, h: 20 },
+      { x: 240, y: 320, w: 210, h: 20 },
+      { x: 690, y: 290, w: 230, h: 20 },
+      { x: 485, y: 190, w: 260, h: 20 }
+    ],
+    enemyPosts: [
+      { x: 82, y: 525 }, { x: 316, y: 525 },
+      { x: 392, y: 430 }, { x: 596, y: 430 },
+      { x: 704, y: 520 }, { x: 922, y: 520 },
+      { x: 952, y: 445 }, { x: 1190, y: 445 }
+    ],
+    obstacles: [
+      { x: 194, y: 491, w: 20, h: 34 },
+      { x: 1070, y: 411, w: 22, h: 34 },
+      { x: 620, y: 562, w: 58, h: 70 }
+    ],
+    enemies: [
+      { x: 140, spawnX: 140, y: 495, w: 26, h: 30, minX: 112, maxX: 166, direction: 1, spawnDirection: 1, speed: 0.95, phase: 0.6, variant: 2, group: 0, stun: 0, secured: false, alive: true },
+      { x: 236, spawnX: 236, y: 495, w: 26, h: 30, minX: 218, maxX: 282, direction: -1, spawnDirection: -1, speed: 0.85, phase: 1.8, variant: 1, group: 0, stun: 0, secured: false, alive: true },
+      { x: 1012, spawnX: 1012, y: 415, w: 26, h: 30, minX: 990, maxX: 1040, direction: 1, spawnDirection: 1, speed: 0.9, phase: 2.2, variant: 0, group: 1, stun: 0, secured: false, alive: true },
+      { x: 1110, spawnX: 1110, y: 415, w: 26, h: 30, minX: 1098, maxX: 1152, direction: -1, spawnDirection: -1, speed: 0.85, phase: 0.9, variant: 2, group: 1, stun: 0, secured: false, alive: true }
+    ],
+    encounters: [
+      {
+        title: "LEVEL 02 / STEP 01  -  CINDER WATCH",
+        instruction: "SLAM BESIDE THE OBSIDIAN SPIRE TO STUN BOTH",
+        enemies: [0, 1],
+        complete: false
+      },
+      {
+        title: "LEVEL 02 / STEP 02  -  THE VAULT SENTRIES",
+        instruction: "CROSS THE ASHEN BARRIER; STUN BOTH VAULT SENTRIES",
+        enemies: [2, 3],
+        complete: false
+      }
+    ],
+    seals: [
+      { x: 281, y: 493, broken: false, pulse: 0.7 },
+      { x: 1060, y: 390, broken: false, pulse: 1.6 },
+      { x: 612, y: 260, broken: false, pulse: 2.7 }
+    ]
+  };
+  const levelOne = {
+    name: "THE HOLLOW / SECTOR 01",
+    theme: "hollow",
+    spawn: { x: 110, y: 570 },
+    platforms: levelOnePlatforms,
+    enemyPosts: levelOneEnemyPosts,
+    obstacles: levelOneObstacles,
+    enemies: levelOneEnemies,
+    encounters: levelOneEncounters,
+    seals: levelOneSeals
+  };
+  const levels = [levelOne, levelTwo];
+  let currentLevelIndex = 0;
+  let currentLevel = levelOne;
+  let platforms = levelOne.platforms;
+  let enemyPosts = levelOne.enemyPosts;
+  let obstacles = levelOne.obstacles;
+  let enemies = levelOne.enemies.map((enemy) => ({ ...enemy }));
+  let encounters = levelOne.encounters.map((encounter) => ({ ...encounter, enemies: [...encounter.enemies] }));
+  let seals = levelOne.seals.map((seal) => ({ ...seal }));
+  const player = { x: levelOne.spawn.x, y: levelOne.spawn.y, vx: 0, vy: 0, w: 30, h: 48, grounded: false, facing: 1, slam: false, slamCooldown: 0, invulnerable: 0 };
   const playerSprites = createPlayerSprites();
   const enemySprites = createEnemySprites();
   const particles = [];
@@ -225,31 +296,37 @@
     }));
   }
 
-  function reset() {
-    player.x = 110; player.y = 570; player.vx = 0; player.vy = 0;
-    player.grounded = false; player.slam = false; player.slamCooldown = 0; player.invulnerable = 0;
+  function loadLevel(index, gracePeriod = 0) {
+    currentLevelIndex = index;
+    currentLevel = levels[index];
+    platforms = currentLevel.platforms;
+    enemyPosts = currentLevel.enemyPosts;
+    obstacles = currentLevel.obstacles;
+    enemies = currentLevel.enemies.map((enemy) => ({ ...enemy }));
+    encounters = currentLevel.encounters.map((encounter) => ({ ...encounter, enemies: [...encounter.enemies] }));
+    seals = currentLevel.seals.map((seal) => ({ ...seal }));
     activeEncounter = 0;
     encounters.forEach((encounter) => { encounter.complete = false; });
-    for (const enemy of enemies) {
-      enemy.x = enemy.spawnX;
-      enemy.direction = enemy.spawnDirection;
-      enemy.stun = 0;
-      enemy.secured = false;
-      enemy.alive = true;
-    }
+    player.x = currentLevel.spawn.x; player.y = currentLevel.spawn.y;
+    player.vx = 0; player.vy = 0; player.facing = 1;
+    player.grounded = false; player.slam = false; player.slamCooldown = 0;
+    player.invulnerable = gracePeriod;
     health = 3; wave = null; shake = 0; flash = 0;
     particles.length = 0;
-    seals.forEach((seal) => { seal.broken = false; });
     state = "playing";
+  }
+
+  function reset() {
+    loadLevel(currentLevelIndex);
     announce();
   }
 
   function announce() {
     const message = state === "won"
-      ? "Both enemy groups stunned. Area secured. Press R to play again."
+      ? "Both levels complete. Both enemy groups in each level stunned. Press R to replay Level 2."
       : state === "lost"
         ? "The impact took its toll. Press R to try again."
-        : `${encounters[activeEncounter].title}. ${encounters[activeEncounter].instruction}. Move with A and D or arrow keys, jump with Space or W, and slam with S or Shift.`;
+        : `${currentLevel.name}. ${encounters[activeEncounter].title}. ${encounters[activeEncounter].instruction}. Move with A and D or arrow keys, jump with Space or W, and slam with S or Shift.`;
     if (announcedState !== message) {
       status.textContent = message;
       announcedState = message;
@@ -451,6 +528,10 @@
         player.invulnerable = 1.5;
         announce();
         emit(640, 138, "#c8a4ed", 22, 3);
+      } else if (currentLevelIndex + 1 < levels.length) {
+        loadLevel(currentLevelIndex + 1, 1.5);
+        announce();
+        emit(W / 2, 138, "#ffb274", 32, 4);
       } else {
         state = "won";
         announce();
@@ -464,7 +545,58 @@
     for (let i = particles.length - 1; i >= 0; i--) if (particles[i].life <= 0) particles.splice(i, 1);
   }
 
+  function drawCinderBackground() {
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#160e18"); sky.addColorStop(0.52, "#32171d"); sky.addColorStop(1, "#170f15");
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+    const furnace = ctx.createRadialGradient(646, 235, 8, 646, 235, 330);
+    furnace.addColorStop(0, "rgba(255,139,73,.27)");
+    furnace.addColorStop(0.38, "rgba(214,70,50,.12)");
+    furnace.addColorStop(1, "rgba(120,30,36,0)");
+    ctx.fillStyle = furnace; ctx.fillRect(300, 0, 690, 590);
+    ctx.fillStyle = "rgba(246,139,91,.58)";
+    ctx.beginPath(); ctx.arc(646, 235, 48, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffb47b";
+    ctx.beginPath(); ctx.arc(646, 235, 31, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,220,172,.55)";
+    ctx.beginPath(); ctx.arc(646, 235, 18, 0, Math.PI * 2); ctx.fill();
+
+    for (const ember of stars) {
+      ctx.globalAlpha = 0.3 + Math.sin(elapsed * 1.7 + ember.phase) * 0.25;
+      ctx.fillStyle = "#ffb274";
+      ctx.fillRect(ember.x, ember.y, ember.r + 0.5, ember.r + 0.5);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = "#24141b";
+    ctx.beginPath(); ctx.moveTo(0, 392); ctx.lineTo(116, 286); ctx.lineTo(208, 365);
+    ctx.lineTo(326, 239); ctx.lineTo(454, 390); ctx.lineTo(590, 276); ctx.lineTo(733, 389);
+    ctx.lineTo(872, 253); ctx.lineTo(1025, 394); ctx.lineTo(1156, 284); ctx.lineTo(1280, 390);
+    ctx.lineTo(1280, 632); ctx.lineTo(0, 632); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#170f16";
+    ctx.beginPath(); ctx.moveTo(0, 475); ctx.lineTo(148, 356); ctx.lineTo(286, 472);
+    ctx.lineTo(418, 342); ctx.lineTo(568, 473); ctx.lineTo(702, 357); ctx.lineTo(856, 472);
+    ctx.lineTo(1002, 346); ctx.lineTo(1150, 475); ctx.lineTo(1280, 374);
+    ctx.lineTo(1280, 632); ctx.lineTo(0, 632); ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = "rgba(12,9,15,.72)";
+    for (const x of [72, 294, 520, 766, 1008, 1206]) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 24, 0);
+      ctx.lineTo(x + 18, 85 + (x % 60)); ctx.lineTo(x + 12, 118 + (x % 48));
+      ctx.lineTo(x + 5, 70 + (x % 42)); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(255,101,63,.12)";
+    ctx.fillRect(0, 620, W, 12);
+    ctx.fillStyle = "rgba(255,163,91,.22)";
+    ctx.fillRect(0, 628, W, 2);
+  }
+
   function drawBackground() {
+    if (currentLevel.theme === "cinder") {
+      drawCinderBackground();
+      return;
+    }
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, "#111421"); sky.addColorStop(0.52, "#1a1725"); sky.addColorStop(1, "#100f18");
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
@@ -510,10 +642,15 @@
   function drawPlatform(p) {
     if (p.ground) {
       const grd = ctx.createLinearGradient(0, p.y, 0, H);
-      grd.addColorStop(0, "#34313d"); grd.addColorStop(0.1, "#25232e"); grd.addColorStop(1, "#14141d");
+      if (currentLevel.theme === "cinder") {
+        grd.addColorStop(0, "#493136"); grd.addColorStop(0.1, "#2c1d24"); grd.addColorStop(1, "#171116");
+      } else {
+        grd.addColorStop(0, "#34313d"); grd.addColorStop(0.1, "#25232e"); grd.addColorStop(1, "#14141d");
+      }
       ctx.fillStyle = grd; ctx.fillRect(p.x, p.y, p.w, p.h);
-      ctx.fillStyle = "#716179"; ctx.fillRect(0, p.y, W, 3);
-      ctx.fillStyle = "rgba(207,169,231,.12)"; ctx.fillRect(0, p.y + 5, W, 1);
+      ctx.fillStyle = currentLevel.theme === "cinder" ? "#a55f4d" : "#716179"; ctx.fillRect(0, p.y, W, 3);
+      ctx.fillStyle = currentLevel.theme === "cinder" ? "rgba(255,167,105,.15)" : "rgba(207,169,231,.12)";
+      ctx.fillRect(0, p.y + 5, W, 1);
       ctx.strokeStyle = "rgba(8,9,15,.55)"; ctx.lineWidth = 1;
       for (let x = 18; x < W; x += 83) {
         ctx.beginPath(); ctx.moveTo(x, p.y + 17); ctx.lineTo(x + 22, p.y + 35); ctx.lineTo(x + 17, p.y + 56); ctx.stroke();
@@ -522,10 +659,15 @@
     }
     ctx.fillStyle = "rgba(0,0,0,.26)"; ctx.fillRect(p.x + 5, p.y + 7, p.w, p.h);
     const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
-    g.addColorStop(0, "#5a4b64"); g.addColorStop(0.23, "#36303f"); g.addColorStop(1, "#1d1c28");
+    if (currentLevel.theme === "cinder") {
+      g.addColorStop(0, "#775248"); g.addColorStop(0.23, "#473038"); g.addColorStop(1, "#241b23");
+    } else {
+      g.addColorStop(0, "#5a4b64"); g.addColorStop(0.23, "#36303f"); g.addColorStop(1, "#1d1c28");
+    }
     ctx.fillStyle = g; ctx.fillRect(p.x, p.y, p.w, p.h);
-    ctx.fillStyle = "#a18aab"; ctx.fillRect(p.x, p.y, p.w, 2);
-    ctx.fillStyle = "rgba(229,194,249,.4)"; ctx.fillRect(p.x + 8, p.y + 3, p.w - 16, 1);
+    ctx.fillStyle = currentLevel.theme === "cinder" ? "#bd8062" : "#a18aab"; ctx.fillRect(p.x, p.y, p.w, 2);
+    ctx.fillStyle = currentLevel.theme === "cinder" ? "rgba(255,198,145,.4)" : "rgba(229,194,249,.4)";
+    ctx.fillRect(p.x + 8, p.y + 3, p.w - 16, 1);
     ctx.fillStyle = "rgba(12,12,19,.65)";
     for (let x = p.x + 18; x < p.x + p.w - 10; x += 43) {
       ctx.beginPath(); ctx.moveTo(x, p.y + p.h); ctx.lineTo(x + 8, p.y + p.h);
@@ -651,7 +793,7 @@
     ctx.fillText("VERTICAL", 38, 36);
     ctx.fillStyle = "#c795e4"; ctx.fillText("IMPACT", 38, 59);
     ctx.fillStyle = "#858092"; ctx.font = "500 10px 'DM Mono', monospace";
-    ctx.fillText("THE HOLLOW / SECTOR 01", 167, 47);
+    ctx.fillText(currentLevel.name, 167, 47);
 
     ctx.fillStyle = "#888394"; ctx.font = "500 10px 'DM Mono', monospace";
     ctx.fillText("VITALITY", 922, 29);

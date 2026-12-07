@@ -1,0 +1,405 @@
+(() => {
+  "use strict";
+
+  const canvas = document.querySelector("#game");
+  const ctx = canvas.getContext("2d");
+  const status = document.querySelector("#game-status");
+  const W = 1280;
+  const H = 720;
+  const keys = new Set();
+  const platforms = [
+    { x: 0, y: 632, w: W, h: 88, ground: true },
+    { x: 126, y: 510, w: 240, h: 20 },
+    { x: 488, y: 420, w: 236, h: 20 },
+    { x: 852, y: 508, w: 270, h: 20 },
+    { x: 284, y: 310, w: 218, h: 20 },
+    { x: 736, y: 290, w: 230, h: 20 },
+    { x: 510, y: 192, w: 260, h: 20 }
+  ];
+  const seals = [
+    { x: 246, y: 478, broken: false, pulse: 0.4 },
+    { x: 611, y: 388, broken: false, pulse: 1.8 },
+    { x: 870, y: 258, broken: false, pulse: 2.6 }
+  ];
+  const player = { x: 110, y: 570, vx: 0, vy: 0, w: 30, h: 48, grounded: false, facing: 1, slam: false, invulnerable: 0 };
+  const particles = [];
+  const stars = Array.from({ length: 95 }, (_, i) => ({
+    x: (i * 197 + 31) % W,
+    y: (i * 83 + 17) % 500,
+    r: ((i * 13) % 10) / 10 + 0.45,
+    phase: i * 0.71
+  }));
+  const keysDown = new Set();
+  let lastTime = 0;
+  let elapsed = 0;
+  let shake = 0;
+  let flash = 0;
+  let wave = null;
+  let health = 3;
+  let state = "playing";
+  let announcedState = "";
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function reset() {
+    player.x = 110; player.y = 570; player.vx = 0; player.vy = 0;
+    player.grounded = false; player.slam = false; player.invulnerable = 0;
+    health = 3; wave = null; shake = 0; flash = 0;
+    particles.length = 0;
+    seals.forEach((seal) => { seal.broken = false; });
+    state = "playing";
+    announce();
+  }
+
+  function announce() {
+    if (announcedState !== state) {
+      status.textContent = state === "won"
+        ? "All seals shattered. You are victorious. Press R to play again."
+        : state === "lost"
+          ? "The impact took its toll. Press R to try again."
+          : "Vertical Impact. Shatter all three seals. Move with A and D or arrow keys, jump with Space or W, and slam with S or Shift.";
+      announcedState = state;
+    }
+  }
+
+  function emit(x, y, color, count, speed = 3) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const force = Math.random() * speed + 0.6;
+      particles.push({
+        x, y, vx: Math.cos(angle) * force, vy: Math.sin(angle) * force - 1,
+        life: 0.45 + Math.random() * 0.65, maxLife: 1.1,
+        size: 2 + Math.random() * 4, color
+      });
+    }
+  }
+
+  function impact() {
+    player.slam = false;
+    player.vy = 0;
+    player.grounded = true;
+    shake = 10;
+    flash = 0.22;
+    wave = { x: player.x + player.w / 2, y: player.y + player.h, radius: 5, life: 0.55 };
+    emit(wave.x, wave.y, "#d4a7ff", 24, 5);
+    for (const seal of seals) {
+      if (!seal.broken && Math.hypot(seal.x - wave.x, seal.y - wave.y) < 112) {
+        seal.broken = true;
+        emit(seal.x, seal.y, "#f1b6ff", 30, 6);
+      }
+    }
+    if (seals.every((seal) => seal.broken)) {
+      state = "won";
+      announce();
+    }
+  }
+
+  function hurt() {
+    if (player.invulnerable > 0) return;
+    health--;
+    player.invulnerable = 1.1;
+    player.vy = -9;
+    player.vx = -player.facing * 5;
+    shake = 7;
+    emit(player.x + player.w / 2, player.y + player.h / 2, "#ff7189", 14, 4);
+    if (health <= 0) { state = "lost"; announce(); }
+  }
+
+  function update(dt) {
+    elapsed += dt;
+    if (state !== "playing") {
+      for (const p of particles) { p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.life -= dt; }
+      for (let i = particles.length - 1; i >= 0; i--) if (particles[i].life <= 0) particles.splice(i, 1);
+      return;
+    }
+
+    const left = keysDown.has("ArrowLeft") || keysDown.has("KeyA");
+    const right = keysDown.has("ArrowRight") || keysDown.has("KeyD");
+    const jumpPressed = keys.has("Space") || keys.has("ArrowUp") || keys.has("KeyW");
+    const slamPressed = keys.has("ArrowDown") || keys.has("KeyS") || keys.has("ShiftLeft") || keys.has("ShiftRight");
+
+    if (left !== right) {
+      player.vx += (right ? 1 : -1) * 0.72;
+      player.facing = right ? 1 : -1;
+    } else {
+      player.vx *= 0.78;
+    }
+    player.vx = Math.max(-5.4, Math.min(5.4, player.vx));
+
+    if (jumpPressed && player.grounded) {
+      player.vy = -12.8;
+      player.grounded = false;
+      emit(player.x + player.w / 2, player.y + player.h, "#9fa2bd", 7, 2);
+    }
+    if (slamPressed && !player.grounded && !player.slam) {
+      player.slam = true;
+      player.vy = 17;
+    }
+
+    if (player.slam) player.vy = Math.min(player.vy + 1.5, 23);
+    else player.vy = Math.min(player.vy + 0.62, 14);
+
+    const oldBottom = player.y + player.h;
+    player.x += player.vx;
+    player.y += player.vy;
+    player.grounded = false;
+    player.x = Math.max(12, Math.min(W - player.w - 12, player.x));
+
+    for (const platform of platforms) {
+      const bottom = player.y + player.h;
+      if (player.vy >= 0 && oldBottom <= platform.y + 4 &&
+          bottom >= platform.y && player.x + player.w > platform.x &&
+          player.x < platform.x + platform.w) {
+        player.y = platform.y - player.h;
+        if (player.slam) impact();
+        else { player.vy = 0; player.grounded = true; }
+        break;
+      }
+    }
+
+    if (player.y > H + 100) {
+      player.y = 540; player.vy = 0; player.x = Math.max(20, Math.min(W - 50, player.x));
+      hurt();
+    }
+    player.invulnerable = Math.max(0, player.invulnerable - dt);
+
+    for (const seal of seals) seal.pulse += dt * (seal.broken ? 0 : 2);
+    if (wave) {
+      wave.radius += 500 * dt;
+      wave.life -= dt;
+      if (wave.life <= 0) wave = null;
+    }
+    shake = Math.max(0, shake - 24 * dt);
+    flash = Math.max(0, flash - dt);
+    for (const p of particles) {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.vx *= 0.985; p.life -= dt;
+    }
+    for (let i = particles.length - 1; i >= 0; i--) if (particles[i].life <= 0) particles.splice(i, 1);
+  }
+
+  function drawBackground() {
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#111421"); sky.addColorStop(0.52, "#1a1725"); sky.addColorStop(1, "#100f18");
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+    const moon = ctx.createRadialGradient(1022, 168, 12, 1022, 168, 190);
+    moon.addColorStop(0, "rgba(187,151,219,.18)"); moon.addColorStop(1, "rgba(137,105,177,0)");
+    ctx.fillStyle = moon; ctx.fillRect(820, 0, 400, 370);
+    ctx.fillStyle = "#d7c6de"; ctx.globalAlpha = 0.64;
+    ctx.beginPath(); ctx.arc(1022, 168, 43, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 0.4; ctx.fillStyle = "#756b89";
+    ctx.beginPath(); ctx.arc(1038, 151, 42, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+
+    for (const star of stars) {
+      ctx.globalAlpha = 0.28 + Math.sin(elapsed * 1.3 + star.phase) * 0.2;
+      ctx.fillStyle = "#e9d8fa";
+      ctx.fillRect(star.x, star.y, star.r, star.r);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = "#151521";
+    ctx.beginPath(); ctx.moveTo(0, 390); ctx.lineTo(130, 256); ctx.lineTo(225, 371);
+    ctx.lineTo(353, 224); ctx.lineTo(485, 389); ctx.lineTo(625, 277); ctx.lineTo(770, 399);
+    ctx.lineTo(927, 233); ctx.lineTo(1075, 381); ctx.lineTo(1178, 286); ctx.lineTo(1280, 370);
+    ctx.lineTo(1280, 630); ctx.lineTo(0, 630); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#11121d";
+    ctx.beginPath(); ctx.moveTo(0, 461); ctx.lineTo(166, 344); ctx.lineTo(275, 446);
+    ctx.lineTo(433, 324); ctx.lineTo(567, 456); ctx.lineTo(735, 353); ctx.lineTo(891, 467);
+    ctx.lineTo(1058, 347); ctx.lineTo(1192, 449); ctx.lineTo(1280, 395);
+    ctx.lineTo(1280, 632); ctx.lineTo(0, 632); ctx.closePath(); ctx.fill();
+
+    ctx.strokeStyle = "rgba(172,143,197,.09)"; ctx.lineWidth = 2;
+    for (const x of [130, 353, 625, 927, 1178]) {
+      ctx.beginPath(); ctx.moveTo(x, 256); ctx.lineTo(x, 480); ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(13,13,22,.55)";
+    for (let x = 35; x < W; x += 74) {
+      const top = 475 + Math.sin(x * 0.09) * 17;
+      ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x - 15, top + 39); ctx.lineTo(x + 15, top + 39); ctx.fill();
+    }
+  }
+
+  function drawPlatform(p) {
+    if (p.ground) {
+      const grd = ctx.createLinearGradient(0, p.y, 0, H);
+      grd.addColorStop(0, "#34313d"); grd.addColorStop(0.1, "#25232e"); grd.addColorStop(1, "#14141d");
+      ctx.fillStyle = grd; ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.fillStyle = "#716179"; ctx.fillRect(0, p.y, W, 3);
+      ctx.fillStyle = "rgba(207,169,231,.12)"; ctx.fillRect(0, p.y + 5, W, 1);
+      ctx.strokeStyle = "rgba(8,9,15,.55)"; ctx.lineWidth = 1;
+      for (let x = 18; x < W; x += 83) {
+        ctx.beginPath(); ctx.moveTo(x, p.y + 17); ctx.lineTo(x + 22, p.y + 35); ctx.lineTo(x + 17, p.y + 56); ctx.stroke();
+      }
+      return;
+    }
+    ctx.fillStyle = "rgba(0,0,0,.26)"; ctx.fillRect(p.x + 5, p.y + 7, p.w, p.h);
+    const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+    g.addColorStop(0, "#5a4b64"); g.addColorStop(0.23, "#36303f"); g.addColorStop(1, "#1d1c28");
+    ctx.fillStyle = g; ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.fillStyle = "#a18aab"; ctx.fillRect(p.x, p.y, p.w, 2);
+    ctx.fillStyle = "rgba(229,194,249,.4)"; ctx.fillRect(p.x + 8, p.y + 3, p.w - 16, 1);
+    ctx.fillStyle = "rgba(12,12,19,.65)";
+    for (let x = p.x + 18; x < p.x + p.w - 10; x += 43) {
+      ctx.beginPath(); ctx.moveTo(x, p.y + p.h); ctx.lineTo(x + 8, p.y + p.h);
+      ctx.lineTo(x + 12, p.y + p.h + 12); ctx.lineTo(x + 5, p.y + p.h + 19); ctx.lineTo(x + 2, p.y + p.h + 8); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(172,132,195,.34)";
+    ctx.fillRect(p.x + p.w * 0.25, p.y + 6, 24, 1);
+  }
+
+  function drawSeal(seal) {
+    if (seal.broken) {
+      ctx.globalAlpha = 0.24;
+      ctx.strokeStyle = "#d6a5ff"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(seal.x, seal.y, 11, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+      return;
+    }
+    const pulse = 1 + Math.sin(seal.pulse) * 0.09;
+    ctx.save(); ctx.translate(seal.x, seal.y); ctx.scale(pulse, pulse);
+    ctx.shadowColor = "#c17bff"; ctx.shadowBlur = 20;
+    ctx.fillStyle = "#c98cff";
+    ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(12, -6); ctx.lineTo(8, 10); ctx.lineTo(0, 16); ctx.lineTo(-8, 10); ctx.lineTo(-12, -6); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#f4d8ff";
+    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(5, -4); ctx.lineTo(2, 6); ctx.lineTo(0, 10); ctx.lineTo(-3, 5); ctx.lineTo(-5, -4); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(225,184,255,.55)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(0, 0, 23 + Math.sin(seal.pulse) * 3, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawPlayer() {
+    if (player.invulnerable > 0 && Math.floor(elapsed * 14) % 2 === 0) return;
+    const x = player.x, y = player.y;
+    ctx.save();
+    ctx.translate(x + player.w / 2, y + player.h);
+    ctx.scale(player.facing, 1);
+    ctx.fillStyle = "rgba(0,0,0,.35)";
+    ctx.beginPath(); ctx.ellipse(0, 1, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#201c29";
+    ctx.beginPath(); ctx.moveTo(-10, -31); ctx.lineTo(-14, -5); ctx.lineTo(-5, -8); ctx.lineTo(0, -2);
+    ctx.lineTo(6, -8); ctx.lineTo(14, -4); ctx.lineTo(10, -33); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#473647";
+    ctx.beginPath(); ctx.moveTo(-9, -31); ctx.lineTo(-7, -9); ctx.lineTo(0, -4); ctx.lineTo(5, -10); ctx.lineTo(8, -31); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#c5bdc9";
+    ctx.beginPath(); ctx.arc(0, -38, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#312b3a";
+    ctx.beginPath(); ctx.moveTo(-10, -39); ctx.lineTo(-8, -50); ctx.lineTo(0, -54); ctx.lineTo(8, -49);
+    ctx.lineTo(10, -38); ctx.lineTo(4, -41); ctx.lineTo(-3, -40); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#ec9aeb";
+    ctx.fillRect(2, -40, 4, 2);
+    ctx.fillStyle = "#6e6477"; ctx.fillRect(-13, -26, 5, 16);
+    ctx.fillStyle = "#c39aef"; ctx.fillRect(-12, -26, 2, 12);
+    ctx.fillStyle = "#34303d"; ctx.fillRect(-8, -5, 7, 4); ctx.fillRect(2, -5, 8, 4);
+    if (player.slam) {
+      ctx.shadowColor = "#cf8dff"; ctx.shadowBlur = 15; ctx.fillStyle = "#d2a0ff";
+      ctx.beginPath(); ctx.arc(0, -25, 16, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawHUD() {
+    ctx.fillStyle = "rgba(9,10,17,.74)";
+    ctx.fillRect(0, 0, W, 78);
+    ctx.fillStyle = "rgba(206,180,224,.2)"; ctx.fillRect(0, 77, W, 1);
+    ctx.fillStyle = "#e9e2ec"; ctx.font = "600 21px 'Space Grotesk', sans-serif";
+    ctx.fillText("VERTICAL", 38, 36);
+    ctx.fillStyle = "#c795e4"; ctx.fillText("IMPACT", 38, 59);
+    ctx.fillStyle = "#858092"; ctx.font = "500 10px 'DM Mono', monospace";
+    ctx.fillText("THE HOLLOW / SECTOR 01", 167, 47);
+
+    ctx.fillStyle = "#888394"; ctx.font = "500 10px 'DM Mono', monospace";
+    ctx.fillText("VITALITY", 922, 29);
+    for (let i = 0; i < 3; i++) {
+      const x = 922 + i * 28;
+      ctx.fillStyle = i < health ? "#ed91c9" : "#403947";
+      ctx.shadowColor = i < health ? "#db6bb2" : "transparent";
+      ctx.shadowBlur = i < health ? 9 : 0;
+      ctx.beginPath(); ctx.moveTo(x + 8, 39); ctx.lineTo(x + 16, 46); ctx.lineTo(x + 14, 59);
+      ctx.lineTo(x + 8, 64); ctx.lineTo(x + 2, 59); ctx.lineTo(x, 46); ctx.closePath(); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#888394"; ctx.fillText("SEALS", 1046, 29);
+    seals.forEach((seal, i) => {
+      ctx.strokeStyle = seal.broken ? "#d29bf1" : "#665b70";
+      ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(1055 + i * 25, 51, 7, 0, Math.PI * 2);
+      if (seal.broken) { ctx.fillStyle = "#d29bf1"; ctx.fill(); } else ctx.stroke();
+    });
+
+    ctx.fillStyle = "rgba(12,12,20,.62)";
+    ctx.fillRect(24, H - 48, 402, 30);
+    ctx.fillStyle = "#aaa4b2"; ctx.font = "11px 'DM Mono', monospace";
+    ctx.fillText("A / D  MOVE     SPACE  JUMP     S  IMPACT", 38, H - 28);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#a59aaa"; ctx.fillText("BREAK THE SEALS WITH A LANDING SHOCKWAVE", W - 30, H - 28);
+    ctx.textAlign = "left";
+  }
+
+  function draw() {
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    drawBackground();
+    for (const platform of platforms) drawPlatform(platform);
+    seals.forEach(drawSeal);
+    if (wave) {
+      ctx.globalAlpha = Math.max(0, wave.life / 0.55);
+      ctx.strokeStyle = "#d4a7ff"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(wave.x, wave.y, wave.radius, wave.radius * 0.19, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    drawPlayer();
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    drawHUD();
+
+    if (flash > 0) {
+      ctx.fillStyle = `rgba(218,178,255,${flash * 0.18})`; ctx.fillRect(0, 0, W, H);
+    }
+    if (state !== "playing") drawEndCard();
+  }
+
+  function drawEndCard() {
+    ctx.fillStyle = "rgba(8,8,15,.78)"; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = "center";
+    ctx.fillStyle = state === "won" ? "#e5c4ff" : "#f2a0b1";
+    ctx.font = "600 42px 'Space Grotesk', sans-serif";
+    ctx.fillText(state === "won" ? "THE HOLLOW IS SILENT" : "THE DARK CLAIMS YOU", W / 2, 310);
+    ctx.fillStyle = "#c0b9c9"; ctx.font = "15px 'DM Mono', monospace";
+    ctx.fillText(state === "won" ? "ALL SEALS SHATTERED  /  DESCENT COMPLETE" : "YOUR VITALITY HAS RUN OUT", W / 2, 350);
+    ctx.fillStyle = "#f0eaf4"; ctx.fillText("PRESS  R  TO RETURN", W / 2, 405);
+    ctx.textAlign = "left";
+  }
+
+  function frame(time) {
+    const dt = Math.min((time - lastTime) / 1000 || 0, 0.033);
+    lastTime = time;
+    update(dt);
+    draw();
+    keys.clear();
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener("keydown", (event) => {
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(event.code)) event.preventDefault();
+    keysDown.add(event.code);
+    keys.add(event.code);
+    if ((state === "won" || state === "lost") && event.code === "KeyR") reset();
+  });
+  window.addEventListener("keyup", (event) => keysDown.delete(event.code));
+  window.addEventListener("blur", () => keysDown.clear());
+  canvas.addEventListener("pointerdown", () => canvas.focus());
+  announce();
+  requestAnimationFrame(frame);
+})();

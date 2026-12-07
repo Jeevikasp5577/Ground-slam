@@ -12,6 +12,10 @@
   const IMPACT_HIT_SCORE = 100;
   const IMPACT_PRECISION_BONUS = 100;
   const IMPACT_GROUP_BONUS = 250;
+  const MAX_IMPACT_ENERGY = 100;
+  const IMPACT_ENERGY_COST = 30;
+  const IMPACT_ENERGY_REGEN = 5;
+  const IMPACT_ENERGY_PER_HIT = 10;
   const keys = new Set();
   const levelOnePlatforms = [
     { x: 0, y: 632, w: W, h: 88, ground: true },
@@ -115,6 +119,67 @@
       { x: 612, y: 260, broken: false, pulse: 2.7 }
     ]
   };
+  const levelThree = {
+    name: "THE VEIL BREAK / SECTOR 03",
+    theme: "veil",
+    timeLimit: 180,
+    spawn: { x: 34, y: 570 },
+    platforms: [
+      { x: 0, y: 632, w: W, h: 88, ground: true },
+      { x: 70, y: 520, w: 250, h: 20 },
+      { x: 350, y: 430, w: 220, h: 20 },
+      { x: 515, y: 300, w: 250, h: 20 },
+      { x: 780, y: 430, w: 180, h: 20 },
+      { x: 940, y: 520, w: 250, h: 20 },
+      { x: 220, y: 320, w: 200, h: 20 },
+      { x: 870, y: 320, w: 220, h: 20 },
+      { x: 430, y: 190, w: 420, h: 20 },
+      { x: 290, y: 590, w: 110, h: 16, moving: true, baseX: 290, baseY: 590, rangeX: 54, rangeY: 0, speed: 0.85, phase: 1.2 },
+      { x: 690, y: 400, w: 115, h: 16, moving: true, baseX: 690, baseY: 400, rangeX: 0, rangeY: 20, speed: 1, phase: 2.5 },
+      { x: 620, y: 485, w: 120, h: 16, moving: true, baseX: 620, baseY: 485, rangeX: 55, rangeY: 0, speed: 0.72, phase: 0.7 }
+    ],
+    enemyPosts: [
+      { x: 80, y: 520 }, { x: 300, y: 520 },
+      { x: 526, y: 300 }, { x: 750, y: 300 },
+      { x: 950, y: 520 }, { x: 1175, y: 520 }
+    ],
+    obstacles: [
+      { x: 190, y: 486, w: 20, h: 34 },
+      { x: 620, y: 562, w: 60, h: 70 }
+    ],
+    movingHazards: [
+      { x: 420, y: 385, baseX: 420, baseY: 385, rangeX: 70, rangeY: 0, speed: 1.2, phase: 0.3, radius: 16 },
+      { x: 835, y: 365, baseX: 835, baseY: 365, rangeX: 0, rangeY: 30, speed: 1.05, phase: 2.2, radius: 14 },
+      { x: 760, y: 495, baseX: 760, baseY: 495, rangeX: 78, rangeY: 0, speed: 0.8, phase: 1.1, radius: 15 }
+    ],
+    rotatingObstacles: [
+      { x: 470, y: 365, length: 132, thickness: 12, speed: 0.95, angle: 0.4 },
+      { x: 865, y: 290, length: 112, thickness: 11, speed: -1.1, angle: 0.7 },
+      { x: 650, y: 455, length: 150, thickness: 12, speed: 0.72, angle: 1.2 }
+    ],
+    enemies: [
+      { x: 118, spawnX: 118, y: 490, w: 26, h: 30, minX: 94, maxX: 158, direction: 1, spawnDirection: 1, speed: 1.05, phase: 0.2, variant: 0, group: 0, stun: 0, secured: false, alive: true },
+      { x: 232, spawnX: 232, y: 490, w: 26, h: 30, minX: 198, maxX: 278, direction: -1, spawnDirection: -1, speed: 0.9, phase: 1.4, variant: 1, group: 0, stun: 0, secured: false, alive: true },
+      { x: 558, spawnX: 558, y: 270, w: 26, h: 30, minX: 536, maxX: 598, direction: 1, spawnDirection: 1, speed: 1.15, phase: 1.1, variant: 2, group: 1, stun: 0, secured: false, alive: true },
+      { x: 678, spawnX: 678, y: 270, w: 26, h: 30, minX: 642, maxX: 724, direction: -1, spawnDirection: -1, speed: 0.95, phase: 2.2, variant: 0, group: 1, stun: 0, secured: false, alive: true },
+      { x: 990, spawnX: 990, y: 490, w: 26, h: 30, minX: 966, maxX: 1032, direction: 1, spawnDirection: 1, speed: 1.1, phase: 2.7, variant: 1, group: 2, stun: 0, secured: false, alive: true },
+      { x: 1100, spawnX: 1100, y: 490, w: 26, h: 30, minX: 1068, maxX: 1148, direction: -1, spawnDirection: -1, speed: 1, phase: 0.8, variant: 2, group: 2, stun: 0, secured: false, alive: true }
+    ],
+    encounters: [
+      {
+        title: "LEVEL 03  /  THE VEIL BREAK",
+        instruction: "THREE FORMATIONS. STUN EACH PAIR BEFORE THE TIMER RUNS OUT.",
+        enemies: [0, 1, 2, 3, 4, 5],
+        targetGroups: [[0, 1], [2, 3], [4, 5]],
+        complete: false
+      }
+    ],
+    seals: [
+      { x: 184, y: 488, broken: false, pulse: 0.2 },
+      { x: 641, y: 268, broken: false, pulse: 1.3 },
+      { x: 1084, y: 488, broken: false, pulse: 2.4 }
+    ]
+  };
   const levelOne = {
     name: "THE HOLLOW / SECTOR 01",
     theme: "hollow",
@@ -128,7 +193,9 @@
     encounters: levelOneEncounters,
     seals: levelOneSeals
   };
-  const levels = [levelOne, levelTwo];
+  const levels = [levelOne, levelTwo, levelThree];
+  const TOTAL_TARGET_GROUPS = levels.reduce((total, level) =>
+    total + level.encounters.reduce((count, encounter) => count + encounter.targetGroups.length, 0), 0);
   let currentLevelIndex = 0;
   let currentLevel = levelOne;
   let platforms = levelOne.platforms;
@@ -136,7 +203,12 @@
   let obstacles = levelOne.obstacles;
   let movingHazards = levelOne.movingHazards;
   let rotatingObstacles = levelOne.rotatingObstacles;
-  let enemies = levelOne.enemies.map((enemy) => ({ ...enemy }));
+  let enemies = levelOne.enemies.map((enemy) => ({
+    ...enemy,
+    recovery: 0,
+    alertTimer: 0,
+    aiState: "patrol"
+  }));
   let encounters = levelOne.encounters.map((encounter) => ({
     ...encounter,
     enemies: [...encounter.enemies],
@@ -162,10 +234,20 @@
   let flash = 0;
   let wave = null;
   let impactScore = 0;
+  let groupsSecured = 0;
+  let energy = MAX_IMPACT_ENERGY;
   let health = 3;
   let state = "playing";
   let activeEncounter = 0;
   let announcedState = "";
+  let currentLevelTimeRemaining = null;
+  let levelElapsed = 0;
+  let campaignTime = 0;
+  let completionTime = 0;
+  let completedLevelIndex = -1;
+  let lossReason = "";
+  let transitionFade = 0;
+  let audioContext = null;
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
@@ -331,7 +413,12 @@
     obstacles = currentLevel.obstacles;
     movingHazards = currentLevel.movingHazards.map((hazard) => ({ ...hazard }));
     rotatingObstacles = currentLevel.rotatingObstacles.map((obstacle) => ({ ...obstacle }));
-    enemies = currentLevel.enemies.map((enemy) => ({ ...enemy }));
+    enemies = currentLevel.enemies.map((enemy) => ({
+      ...enemy,
+      recovery: 0,
+      alertTimer: 0,
+      aiState: "patrol"
+    }));
     encounters = currentLevel.encounters.map((encounter) => ({
       ...encounter,
       enemies: [...encounter.enemies],
@@ -345,29 +432,44 @@
     player.vx = 0; player.vy = 0; player.facing = 1;
     player.grounded = false; player.supportPlatform = null; player.slam = false; player.slamCooldown = 0;
     player.invulnerable = gracePeriod;
-    health = 3; wave = null; shake = 0; flash = 0;
+    health = 3;
+    energy = MAX_IMPACT_ENERGY;
+    currentLevelTimeRemaining = currentLevel.timeLimit === undefined ? null : currentLevel.timeLimit;
+    levelElapsed = 0;
+    completedLevelIndex = -1;
+    lossReason = "";
+    transitionFade = gracePeriod > 0 ? 0.8 : 0;
+    wave = null; shake = 0; flash = 0;
     particles.length = 0;
     state = "playing";
   }
 
   function reset() {
     impactScore = 0;
+    groupsSecured = 0;
+    campaignTime = 0;
+    completionTime = 0;
     scorePopups.length = 0;
-    loadLevel(currentLevelIndex);
+    loadLevel(0);
     announce();
   }
 
   function announce() {
     const encounter = encounters[activeEncounter];
     const securedGroups = encounter.completedGroups.filter(Boolean).length;
-    const instruction = currentLevelIndex === 1 && encounter.completedGroups[0]
-      ? "FIRST TARGET GROUP SECURED; MOVE TO THE FAR GROUP"
-      : encounter.instruction;
+    let instruction = encounter.instruction;
+    if (currentLevelIndex === 1 && encounter.completedGroups[0]) {
+      instruction = "FIRST TARGET GROUP SECURED; MOVE TO THE FAR GROUP";
+    } else if (currentLevelIndex === 2 && securedGroups > 0) {
+      instruction = `FORMATION ${securedGroups + 1} OF 3; MOVE TO THE NEXT PAIR`;
+    }
     const message = state === "won"
-      ? "Both levels complete. Both enemy groups in each level stunned. Press R to replay Level 2."
+      ? `All three sectors secured. ${groupsSecured} target groups defeated. Score ${impactScore}. Press R or click to replay.`
       : state === "lost"
-        ? "The impact took its toll. Press R to try again."
-        : `${currentLevel.name}. ${encounter.title}. ${instruction}. Target groups secured ${securedGroups}/${encounter.targetGroups.length}. Move with A and D or arrow keys, jump with Space or W, and slam with S or Shift.`;
+        ? `${lossReason === "TIME" ? "The countdown expired." : "The impact took its toll."} Press R or click to restart the campaign.`
+        : state === "levelComplete"
+          ? `${currentLevel.name} complete. ${groupsSecured} of ${TOTAL_TARGET_GROUPS} groups defeated. Press Enter or click Continue.`
+          : `${currentLevel.name}. ${encounter.title}. ${instruction}. Target groups secured ${securedGroups}/${encounter.targetGroups.length}. Move with A and D or arrow keys, jump with Space or W, and slam with S or Shift. Impacts cost energy; hits restore it.`;
     if (announcedState !== message) {
       status.textContent = message;
       announcedState = message;
@@ -405,6 +507,36 @@
     }
   }
 
+  function activateAudio() {
+    if (typeof window.AudioContext !== "function") return;
+    if (!audioContext) audioContext = new window.AudioContext();
+    if (audioContext.state === "suspended") audioContext.resume();
+  }
+
+  function playSound(kind) {
+    if (!audioContext) return;
+    const sounds = {
+      impact: [125, 45, 0.32, "sawtooth", 0.07],
+      stun: [520, 840, 0.16, "triangle", 0.035],
+      hurt: [180, 70, 0.24, "square", 0.045],
+      complete: [440, 880, 0.4, "sine", 0.04],
+      click: [660, 440, 0.11, "triangle", 0.025]
+    };
+    const [startFrequency, endFrequency, duration, waveform, volume] = sounds[kind];
+    const now = audioContext.currentTime;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = waveform;
+    oscillator.frequency.setValueAtTime(startFrequency, now);
+    oscillator.frequency.exponentialRampToValueAtTime(endFrequency, now + duration);
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + duration);
+  }
+
   function impact() {
     player.slam = false;
     player.vy = 0;
@@ -419,6 +551,7 @@
       life: 0.55,
       stunnedEnemies: new Set()
     };
+    playSound("impact");
     emit(wave.x, wave.y, "#d4a7ff", 30, 5);
     for (const seal of seals) {
       if (!seal.broken && Math.hypot(seal.x - wave.x, seal.y - wave.y) < 112) {
@@ -437,6 +570,7 @@
     player.vy = -9;
     player.vx = -player.facing * 5;
     shake = 7;
+    playSound("hurt");
     emit(player.x + player.w / 2, player.y + player.h / 2, "#ff7189", 14, 4);
     if (health <= 0) { state = "lost"; announce(); }
   }
@@ -532,6 +666,19 @@
       for (let i = particles.length - 1; i >= 0; i--) if (particles[i].life <= 0) particles.splice(i, 1);
       return;
     }
+    campaignTime += dt;
+    levelElapsed += dt;
+    transitionFade = Math.max(0, transitionFade - dt * 1.8);
+    if (currentLevelTimeRemaining !== null) {
+      currentLevelTimeRemaining = Math.max(0, currentLevelTimeRemaining - dt);
+      if (currentLevelTimeRemaining === 0) {
+        lossReason = "TIME";
+        state = "lost";
+        announce();
+        return;
+      }
+    }
+    energy = Math.min(MAX_IMPACT_ENERGY, energy + IMPACT_ENERGY_REGEN * dt);
     const previousSupport = player.supportPlatform;
     updateMovingObjects(dt);
     if (player.grounded && previousSupport) {
@@ -559,9 +706,11 @@
       player.grounded = false;
       emit(player.x + player.w / 2, player.y + player.h, "#9fa2bd", 7, 2);
     }
-    if (slamPressed && !player.grounded && !player.slam && player.slamCooldown === 0) {
+    if (slamPressed && !player.grounded && !player.slam &&
+        player.slamCooldown === 0 && energy >= IMPACT_ENERGY_COST) {
       player.slam = true;
       player.slamCooldown = SLAM_COOLDOWN;
+      energy -= IMPACT_ENERGY_COST;
       player.vy = 17;
     }
 
@@ -585,11 +734,52 @@
 
     resolveObstacleCollisions(oldX, oldY, oldBottom);
 
+    const activeEnemyIndices = encounters[activeEncounter].enemies;
+    for (const enemy of enemies) {
+      if (!enemy.alive || enemy.secured || enemy.stun > 0 ||
+          !activeEnemyIndices.includes(enemies.indexOf(enemy))) continue;
+      const horizontalDistance = Math.abs(player.x + player.w / 2 - (enemy.x + enemy.w / 2));
+      const verticalDistance = Math.abs(player.y + player.h - (enemy.y + enemy.h));
+      if (horizontalDistance < 210 && verticalDistance < 90) {
+        for (const ally of enemies) {
+          if (ally.group === enemy.group && !ally.secured && ally.stun === 0 &&
+              activeEnemyIndices.includes(enemies.indexOf(ally))) {
+            ally.alertTimer = Math.max(ally.alertTimer, 1.15);
+          }
+        }
+      }
+    }
+
     for (const enemy of enemies) {
       if (!enemy.alive || enemy.secured ||
-          !encounters[activeEncounter].enemies.includes(enemies.indexOf(enemy))) continue;
+          !activeEnemyIndices.includes(enemies.indexOf(enemy))) continue;
+      const wasStunned = enemy.stun > 0;
       enemy.stun = Math.max(0, enemy.stun - dt);
-      if (enemy.stun === 0) {
+      if (wasStunned && enemy.stun === 0) {
+        enemy.recovery = 0.7;
+        enemy.alertTimer = 0;
+      }
+      enemy.recovery = Math.max(0, enemy.recovery - dt);
+      enemy.alertTimer = Math.max(0, enemy.alertTimer - dt);
+      if (enemy.stun > 0) {
+        enemy.aiState = "stunned";
+      } else if (enemy.recovery > 0) {
+        enemy.aiState = "recovering";
+      } else if (enemy.alertTimer > 0) {
+        enemy.aiState = "hunt";
+        const groupMates = enemies.filter((ally) => ally.group === enemy.group);
+        const groupCenter = groupMates.reduce((sum, ally) => sum + ally.spawnX, 0) / groupMates.length;
+        const targetX = Math.max(enemy.minX, Math.min(
+          enemy.maxX,
+          player.x + player.w / 2 + enemy.spawnX - groupCenter
+        ));
+        const offset = targetX - enemy.x;
+        if (Math.abs(offset) > 2) {
+          enemy.direction = offset > 0 ? 1 : -1;
+          enemy.x += enemy.direction * Math.min(Math.abs(offset), enemy.speed * 1.55 * step);
+        }
+      } else {
+        enemy.aiState = "patrol";
         enemy.x += enemy.direction * enemy.speed * step;
         if (enemy.x <= enemy.minX) {
           enemy.x = enemy.minX;
@@ -640,11 +830,15 @@
         const distance = distanceToEnemy(enemy, wave.x, wave.y);
         if (distance <= wave.radius) {
           enemy.stun = ENEMY_STUN_DURATION;
+          enemy.recovery = 0;
+          enemy.aiState = "stunned";
           wave.stunnedEnemies.add(enemy);
           const precision = Math.max(0, 1 - distance / wave.maxRadius);
           const points = IMPACT_HIT_SCORE + Math.round(IMPACT_PRECISION_BONUS * precision);
           impactScore += points;
+          energy = Math.min(MAX_IMPACT_ENERGY, energy + IMPACT_ENERGY_PER_HIT);
           showScorePopup(enemy.x + enemy.w / 2, enemy.y - 8, `+${points}`, "#b9f4ff");
+          playSound("stun");
           emit(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, "#9feaff", 10, 2.5);
         }
       }
@@ -659,9 +853,13 @@
             !group.every((index) => enemies[index].stun > 0)) return;
         encounter.completedGroups[groupIndex] = true;
         completedTargetGroup = true;
+        groupsSecured++;
+        energy = Math.min(MAX_IMPACT_ENERGY, energy + IMPACT_ENERGY_PER_HIT);
         for (const index of group) {
           enemies[index].secured = true;
           enemies[index].stun = 0;
+          enemies[index].recovery = 0;
+          enemies[index].aiState = "secured";
         }
         const groupCenter = group.reduce((sum, index) => sum + enemies[index].x + enemies[index].w / 2, 0) / group.length;
         emit(groupCenter, enemies[group[0]].y + enemies[group[0]].h / 2, "#c8a4ed", 16, 3);
@@ -669,6 +867,7 @@
           impactScore += IMPACT_GROUP_BONUS;
           showScorePopup(groupCenter, enemies[group[0]].y - 24, `GROUP +${IMPACT_GROUP_BONUS}`, "#e4c4ff");
         }
+        playSound("complete");
       });
 
       if (completedTargetGroup && !encounter.completedGroups.every(Boolean)) announce();
@@ -681,11 +880,20 @@
           announce();
           emit(640, 138, "#c8a4ed", 22, 3);
         } else if (currentLevelIndex + 1 < levels.length) {
-          loadLevel(currentLevelIndex + 1, 1.5);
+          completedLevelIndex = currentLevelIndex;
+          state = "levelComplete";
+          transitionFade = 0;
+          wave = null;
+          player.slam = false;
+          playSound("complete");
           announce();
-          emit(W / 2, 138, "#ffb274", 32, 4);
         } else {
           state = "won";
+          completedLevelIndex = currentLevelIndex;
+          completionTime = campaignTime;
+          wave = null;
+          player.slam = false;
+          playSound("complete");
           announce();
         }
       }
@@ -745,7 +953,51 @@
     ctx.fillRect(0, 628, W, 2);
   }
 
+  function drawVeilBackground() {
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#091923");
+    sky.addColorStop(0.5, "#102b36");
+    sky.addColorStop(1, "#101820");
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+    for (let band = 0; band < 4; band++) {
+      ctx.strokeStyle = `rgba(71,220,192,${0.055 - band * 0.008})`;
+      ctx.lineWidth = 34 - band * 5;
+      ctx.beginPath();
+      ctx.moveTo(-80, 250 + band * 34);
+      ctx.bezierCurveTo(
+        260, 145 + Math.sin(elapsed * 0.35 + band) * 55,
+        720, 340 + Math.cos(elapsed * 0.28 + band) * 45,
+        1360, 175 + band * 42
+      );
+      ctx.stroke();
+    }
+
+    for (const star of stars) {
+      ctx.globalAlpha = 0.35 + Math.sin(elapsed * 1.5 + star.phase) * 0.25;
+      ctx.fillStyle = "#b4fff0";
+      ctx.fillRect(star.x, star.y, star.r + 0.5, star.r + 0.5);
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#13242d";
+    ctx.beginPath(); ctx.moveTo(0, 435); ctx.lineTo(130, 324); ctx.lineTo(245, 431);
+    ctx.lineTo(404, 278); ctx.lineTo(544, 435); ctx.lineTo(703, 305); ctx.lineTo(860, 430);
+    ctx.lineTo(1030, 280); ctx.lineTo(1172, 425); ctx.lineTo(1280, 330);
+    ctx.lineTo(1280, 632); ctx.lineTo(0, 632); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#0e1a22";
+    ctx.beginPath(); ctx.moveTo(0, 505); ctx.lineTo(180, 388); ctx.lineTo(300, 505);
+    ctx.lineTo(470, 372); ctx.lineTo(610, 505); ctx.lineTo(786, 385); ctx.lineTo(930, 508);
+    ctx.lineTo(1080, 376); ctx.lineTo(1210, 495); ctx.lineTo(1280, 440);
+    ctx.lineTo(1280, 632); ctx.lineTo(0, 632); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(60,220,197,.12)";
+    ctx.fillRect(0, 620, W, 12);
+  }
+
   function drawBackground() {
+    if (currentLevel.theme === "veil") {
+      drawVeilBackground();
+      return;
+    }
     if (currentLevel.theme === "cinder") {
       drawCinderBackground();
       return;
@@ -797,12 +1049,16 @@
       const grd = ctx.createLinearGradient(0, p.y, 0, H);
       if (currentLevel.theme === "cinder") {
         grd.addColorStop(0, "#493136"); grd.addColorStop(0.1, "#2c1d24"); grd.addColorStop(1, "#171116");
+      } else if (currentLevel.theme === "veil") {
+        grd.addColorStop(0, "#24434a"); grd.addColorStop(0.1, "#182c34"); grd.addColorStop(1, "#101820");
       } else {
         grd.addColorStop(0, "#34313d"); grd.addColorStop(0.1, "#25232e"); grd.addColorStop(1, "#14141d");
       }
       ctx.fillStyle = grd; ctx.fillRect(p.x, p.y, p.w, p.h);
-      ctx.fillStyle = currentLevel.theme === "cinder" ? "#a55f4d" : "#716179"; ctx.fillRect(0, p.y, W, 3);
-      ctx.fillStyle = currentLevel.theme === "cinder" ? "rgba(255,167,105,.15)" : "rgba(207,169,231,.12)";
+      ctx.fillStyle = currentLevel.theme === "cinder" ? "#a55f4d" : currentLevel.theme === "veil" ? "#58b9a7" : "#716179";
+      ctx.fillRect(0, p.y, W, 3);
+      ctx.fillStyle = currentLevel.theme === "cinder" ? "rgba(255,167,105,.15)" :
+        currentLevel.theme === "veil" ? "rgba(114,245,219,.14)" : "rgba(207,169,231,.12)";
       ctx.fillRect(0, p.y + 5, W, 1);
       ctx.strokeStyle = "rgba(8,9,15,.55)"; ctx.lineWidth = 1;
       for (let x = 18; x < W; x += 83) {
@@ -814,12 +1070,16 @@
     const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
     if (currentLevel.theme === "cinder") {
       g.addColorStop(0, "#775248"); g.addColorStop(0.23, "#473038"); g.addColorStop(1, "#241b23");
+    } else if (currentLevel.theme === "veil") {
+      g.addColorStop(0, "#477971"); g.addColorStop(0.23, "#2a4549"); g.addColorStop(1, "#182a32");
     } else {
       g.addColorStop(0, "#5a4b64"); g.addColorStop(0.23, "#36303f"); g.addColorStop(1, "#1d1c28");
     }
     ctx.fillStyle = g; ctx.fillRect(p.x, p.y, p.w, p.h);
-    ctx.fillStyle = currentLevel.theme === "cinder" ? "#bd8062" : "#a18aab"; ctx.fillRect(p.x, p.y, p.w, 2);
-    ctx.fillStyle = currentLevel.theme === "cinder" ? "rgba(255,198,145,.4)" : "rgba(229,194,249,.4)";
+    ctx.fillStyle = currentLevel.theme === "cinder" ? "#bd8062" : currentLevel.theme === "veil" ? "#83e1ce" : "#a18aab";
+    ctx.fillRect(p.x, p.y, p.w, 2);
+    ctx.fillStyle = currentLevel.theme === "cinder" ? "rgba(255,198,145,.4)" :
+      currentLevel.theme === "veil" ? "rgba(170,255,235,.42)" : "rgba(229,194,249,.4)";
     ctx.fillRect(p.x + 8, p.y + 3, p.w - 16, 1);
     ctx.fillStyle = "rgba(12,12,19,.65)";
     for (let x = p.x + 18; x < p.x + p.w - 10; x += 43) {
@@ -829,7 +1089,7 @@
     ctx.fillStyle = "rgba(172,132,195,.34)";
     ctx.fillRect(p.x + p.w * 0.25, p.y + 6, 24, 1);
     if (p.moving) {
-      ctx.fillStyle = "#ffba79";
+      ctx.fillStyle = currentLevel.theme === "veil" ? "#7cf2dc" : "#ffba79";
       ctx.fillRect(p.x + 7, p.y + 5, p.w - 14, 2);
       ctx.fillStyle = "#1b151d";
       for (let x = p.x + 12; x < p.x + p.w - 8; x += 22) ctx.fillRect(x, p.y + 10, 5, 3);
@@ -867,7 +1127,8 @@
   }
 
   function drawImpactRadius() {
-    if (!wave && !player.slam && player.slamCooldown > 0) return;
+    if (!wave && !player.slam &&
+        (player.slamCooldown > 0 || energy < IMPACT_ENERGY_COST)) return;
     const groundedPreview = !wave && player.grounded && !player.slam;
     const centerX = wave ? wave.x : player.x + player.w / 2;
     const centerY = wave ? wave.y : player.y + player.h;
@@ -953,28 +1214,44 @@
       if (!enemy.alive || (!enemy.secured &&
           !encounters[activeEncounter].enemies.includes(enemies.indexOf(enemy)))) continue;
       const stunned = enemy.stun > 0 || enemy.secured;
+      const recovering = enemy.recovery > 0 && !enemy.secured;
+      const hunting = enemy.aiState === "hunt";
       const frame = stunned ? 0 : Math.floor(elapsed * 7 + enemy.phase) % 2;
       const sprite = enemySprites[enemy.variant][frame];
-      const bob = stunned ? 0 : Math.sin(elapsed * 5 + enemy.phase) * 1.5;
+      const bob = stunned ? Math.sin(elapsed * 4 + enemy.phase) :
+        recovering ? Math.sin(elapsed * 19 + enemy.phase) * 2.5 :
+          Math.sin(elapsed * (hunting ? 9 : 5) + enemy.phase) * (hunting ? 2.4 : 1.5);
+      const animationAlpha = recovering ? 0.62 + Math.sin(elapsed * 18 + enemy.phase) * 0.2 : 1;
       ctx.save();
-      ctx.globalAlpha = 0.8;
+      ctx.globalAlpha = animationAlpha * 0.8;
       ctx.fillStyle = "rgba(0,0,0,.4)";
       ctx.beginPath();
       ctx.ellipse(enemy.x + enemy.w / 2, enemy.y + enemy.h + 1, 15, 4, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = animationAlpha;
       ctx.imageSmoothingEnabled = false;
       ctx.translate(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2 + bob);
+      if (recovering) ctx.rotate(Math.sin(elapsed * 17 + enemy.phase) * 0.1);
       ctx.scale(enemy.direction, 1);
-      ctx.shadowColor = stunned ? "#9feaff" : sprite === enemySprites[enemy.variant][0] ? "#e58bc4" : "#c27cec";
-      ctx.shadowBlur = 10;
+      ctx.shadowColor = stunned ? "#9feaff" : recovering ? "#ffc77d" : hunting ? "#ff8c72" : "#c27cec";
+      ctx.shadowBlur = recovering ? 16 : hunting ? 13 : 10;
       ctx.drawImage(sprite, -16, -18, 32, 36);
       if (stunned) {
         ctx.shadowBlur = 0;
         ctx.fillStyle = "#b9f4ff";
         ctx.fillRect(-18, -15, 3, 3);
         ctx.fillRect(15, -12, 3, 3);
-        ctx.fillRect(-2, -22, 3, 3);
+        ctx.fillRect(-2, -22 + Math.sin(elapsed * 10 + enemy.phase) * 2, 3, 3);
+      } else if (recovering) {
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "rgba(255,199,125,.8)";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 22 + Math.sin(elapsed * 15) * 3, 0, Math.PI * 2); ctx.stroke();
+      } else if (hunting) {
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#ffb27b";
+        ctx.fillRect(-8, -8, 3, 3);
+        ctx.fillRect(5, -8, 3, 3);
       }
       ctx.restore();
     }
@@ -1052,39 +1329,49 @@
     ctx.fillText(currentLevel.name, 167, 47);
 
     ctx.fillStyle = "#888394"; ctx.font = "500 10px 'DM Mono', monospace";
-    ctx.fillText("VITALITY", 922, 29);
-    ctx.fillStyle = "#888394";
-    ctx.fillText("IMPACT SCORE", 796, 29);
+    ctx.fillText("TIME", 630, 29);
+    ctx.fillStyle = "#e2d4eb"; ctx.font = "500 14px 'DM Mono', monospace";
+    ctx.fillText(currentLevelTimeRemaining === null ? "--:--" : formatTime(currentLevelTimeRemaining), 630, 54);
+    ctx.fillStyle = "#888394"; ctx.font = "500 10px 'DM Mono', monospace";
+    ctx.fillText("IMPACT SCORE", 720, 29);
     ctx.fillStyle = "#e2d4eb";
     ctx.font = "500 14px 'DM Mono', monospace";
-    ctx.fillText(String(impactScore).padStart(6, "0"), 796, 54);
-    for (let i = 0; i < 3; i++) {
-      const x = 922 + i * 28;
-      ctx.fillStyle = i < health ? "#ed91c9" : "#403947";
-      ctx.shadowColor = i < health ? "#db6bb2" : "transparent";
-      ctx.shadowBlur = i < health ? 9 : 0;
-      ctx.beginPath(); ctx.moveTo(x + 8, 39); ctx.lineTo(x + 16, 46); ctx.lineTo(x + 14, 59);
-      ctx.lineTo(x + 8, 64); ctx.lineTo(x + 2, 59); ctx.lineTo(x, 46); ctx.closePath(); ctx.fill();
+    ctx.fillText(String(impactScore).padStart(6, "0"), 720, 54);
+    ctx.fillStyle = "#888394"; ctx.font = "500 10px 'DM Mono', monospace";
+    ctx.fillText("ENERGY", 824, 29);
+    ctx.fillStyle = "#393342"; ctx.fillRect(824, 43, 76, 8);
+    ctx.fillStyle = "#66d9c3"; ctx.fillRect(824, 43, 76 * (energy / MAX_IMPACT_ENERGY), 8);
+    ctx.strokeStyle = "rgba(201,255,239,.5)"; ctx.lineWidth = 1;
+    ctx.strokeRect(824.5, 43.5, 75, 7);
+    ctx.fillStyle = "#888394"; ctx.fillText("HEALTH", 922, 29);
+    ctx.fillStyle = "#393342"; ctx.fillRect(922, 43, 88, 8);
+    ctx.fillStyle = "#ed91c9"; ctx.fillRect(922, 43, 88 * (health / 3), 8);
+    ctx.strokeStyle = "rgba(255,217,239,.38)"; ctx.lineWidth = 1;
+    ctx.strokeRect(922.5, 43.5, 87, 7);
+    for (let i = 1; i < 3; i++) {
+      ctx.fillStyle = "rgba(9,10,17,.8)";
+      ctx.fillRect(922 + 88 * i / 3 - 1, 43, 2, 8);
     }
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = "#888394"; ctx.fillText("WARDENS", 1046, 29);
+    ctx.fillStyle = "#888394"; ctx.fillText("GROUPS", 1036, 29);
     encounters[activeEncounter].enemies.forEach((index, i) => {
       const enemy = enemies[index];
-      ctx.strokeStyle = enemy.stun > 0 || enemy.secured ? "#9feaff" : "#665b70";
-      ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(1055 + i * 25, 51, 7, 0, Math.PI * 2);
+      ctx.strokeStyle = enemy.secured ? "#9feaff" : enemy.stun > 0 ? "#d4a7ff" : "#665b70";
+      ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(1042 + i * 16, 49, 5, 0, Math.PI * 2);
       if (enemy.stun > 0 || enemy.secured) { ctx.fillStyle = "#9feaff"; ctx.fill(); } else ctx.stroke();
     });
-    if (encounters[activeEncounter].targetGroups.length > 1) {
-      ctx.strokeStyle = "rgba(198,166,218,.35)";
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(1092, 43); ctx.lineTo(1092, 59); ctx.stroke();
-    }
-    ctx.fillStyle = "#888394"; ctx.fillText("SLAM", 1144, 29);
-    ctx.fillStyle = "#393342"; ctx.fillRect(1144, 43, 92, 5);
-    ctx.fillStyle = player.slamCooldown === 0 ? "#c795e4" : "#8c78a1";
-    ctx.fillRect(1144, 43, 92 * (1 - player.slamCooldown / SLAM_COOLDOWN), 5);
-    ctx.fillStyle = player.slamCooldown === 0 ? "#c795e4" : "#888394";
-    ctx.fillText(player.slamCooldown === 0 ? "READY" : "RECHARGING", 1144, 65);
+    const securedEnemies = enemies.filter((enemy) => enemy.secured).length;
+    ctx.fillStyle = "#bdabc9"; ctx.font = "10px 'DM Mono', monospace";
+    ctx.fillText(`${securedEnemies}/${currentLevel.enemies.length} SECURED`, 1036, 69);
+    ctx.fillStyle = "#888394"; ctx.font = "500 10px 'DM Mono', monospace";
+    ctx.fillText("SLAM", 1160, 29);
+    ctx.fillStyle = "#393342"; ctx.fillRect(1160, 43, 92, 5);
+    ctx.fillStyle = energy >= IMPACT_ENERGY_COST && player.slamCooldown === 0 ? "#c795e4" : "#8c78a1";
+    ctx.fillRect(1160, 43, 92 * (1 - player.slamCooldown / SLAM_COOLDOWN), 5);
+    ctx.fillStyle = energy < IMPACT_ENERGY_COST ? "#ff9f91" : player.slamCooldown === 0 ? "#c795e4" : "#888394";
+    ctx.fillText(
+      energy < IMPACT_ENERGY_COST ? "LOW ENERGY" : player.slamCooldown === 0 ? "READY" : "RECHARGING",
+      1160, 65
+    );
 
     const encounter = encounters[activeEncounter];
     ctx.fillStyle = "rgba(9,10,17,.76)";
@@ -1101,7 +1388,9 @@
     ctx.fillText(
       currentLevelIndex === 1 && encounter.completedGroups[0]
         ? "FIRST TARGET GROUP SECURED; MOVE TO THE FAR GROUP"
-        : encounter.instruction,
+        : currentLevelIndex === 2 && encounter.completedGroups.some(Boolean)
+          ? `FORMATION ${encounter.completedGroups.filter(Boolean).length + 1} OF 3; MOVE TO THE NEXT PAIR`
+          : encounter.instruction,
       W / 2, 124
     );
     ctx.textAlign = "left";
@@ -1115,10 +1404,37 @@
     ctx.fillText(
       currentLevelIndex === 1
         ? "DODGE HAZARDS; STUN BOTH GROUPS WITH WELL-PLACED SLAMS"
-        : "STUN THE ACTIVE GROUP WITH A LANDING SHOCKWAVE",
+        : currentLevelIndex === 2
+          ? "THREE FORMATIONS; STUN EACH PAIR BEFORE TIME RUNS OUT"
+          : "STUN THE ACTIVE GROUP WITH A LANDING SHOCKWAVE",
       W - 30, H - 28
     );
     ctx.textAlign = "left";
+  }
+
+  function formatTime(seconds) {
+    const total = Math.max(0, Math.ceil(seconds));
+    return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  }
+
+  function advanceLevel() {
+    if (state !== "levelComplete" || currentLevelIndex + 1 >= levels.length) return;
+    playSound("click");
+    loadLevel(currentLevelIndex + 1, 1.5);
+    announce();
+    emit(W / 2, 138, currentLevel.theme === "veil" ? "#8fffe7" : "#ffb274", 28, 4);
+  }
+
+  function handlePointerDown(event) {
+    canvas.focus();
+    activateAudio();
+    if (state !== "levelComplete" && state !== "won" && state !== "lost") return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * W / rect.width;
+    const y = (event.clientY - rect.top) * H / rect.height;
+    if (x < 440 || x > 840 || y < 465 || y > 521) return;
+    if (state === "levelComplete") advanceLevel();
+    else reset();
   }
 
   function draw() {
@@ -1155,19 +1471,63 @@
     if (flash > 0) {
       ctx.fillStyle = `rgba(218,178,255,${flash * 0.18})`; ctx.fillRect(0, 0, W, H);
     }
+    if (transitionFade > 0) {
+      ctx.fillStyle = `rgba(0,0,0,${transitionFade * 0.7})`;
+      ctx.fillRect(0, 0, W, H);
+    }
     if (state !== "playing") drawEndCard();
   }
 
   function drawEndCard() {
-    ctx.fillStyle = "rgba(8,8,15,.78)"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(8,12,18,.84)"; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = "center";
-    ctx.fillStyle = state === "won" ? "#e5c4ff" : "#f2a0b1";
-    ctx.font = "600 42px 'Space Grotesk', sans-serif";
-    ctx.fillText(state === "won" ? "BOTH WARDS ARE BROKEN" : "THE DARK CLAIMS YOU", W / 2, 310);
-    ctx.fillStyle = "#c0b9c9"; ctx.font = "15px 'DM Mono', monospace";
-    ctx.fillText(state === "won" ? "BOTH ENEMY GROUPS STUNNED  /  AREA SECURED" : "YOUR VITALITY HAS RUN OUT", W / 2, 350);
-    ctx.fillStyle = "#f0eaf4"; ctx.fillText("PRESS  R  TO RETURN", W / 2, 405);
+    if (state === "levelComplete") {
+      ctx.fillStyle = "#a9f3df";
+      ctx.font = "600 38px 'Space Grotesk', sans-serif";
+      ctx.fillText(`SECTOR 0${completedLevelIndex + 1} SECURED`, W / 2, 305);
+      ctx.fillStyle = "#c5d8d6"; ctx.font = "15px 'DM Mono', monospace";
+      ctx.fillText(currentLevel.name, W / 2, 346);
+      ctx.fillText(`${groupsSecured}/${TOTAL_TARGET_GROUPS} GROUPS  /  SCORE ${String(impactScore).padStart(6, "0")}`, W / 2, 390);
+      ctx.fillText(`HEALTH ${health}/3  /  SECTOR TIME ${formatTime(levelElapsed)}`, W / 2, 418);
+      drawActionButton("CONTINUE TO NEXT SECTOR");
+      ctx.fillStyle = "#a8a2b3"; ctx.font = "11px 'DM Mono', monospace";
+      ctx.fillText("PRESS ENTER OR SPACE", W / 2, 546);
+    } else if (state === "won") {
+      ctx.fillStyle = "#a9f3df";
+      ctx.font = "600 42px 'Space Grotesk', sans-serif";
+      ctx.fillText("THE VEIL IS BROKEN", W / 2, 295);
+      ctx.fillStyle = "#c5d8d6"; ctx.font = "15px 'DM Mono', monospace";
+      ctx.fillText("ALL THREE SECTORS SECURED", W / 2, 337);
+      ctx.fillText(`GROUPS DEFEATED  ${groupsSecured}/${TOTAL_TARGET_GROUPS}`, W / 2, 379);
+      ctx.fillText(`REMAINING HEALTH  ${health}/3`, W / 2, 406);
+      ctx.fillText(`SCORE  ${String(impactScore).padStart(6, "0")}  /  TIME  ${formatTime(completionTime)}`, W / 2, 433);
+      drawActionButton("PLAY AGAIN");
+      ctx.fillStyle = "#a8a2b3"; ctx.font = "11px 'DM Mono', monospace";
+      ctx.fillText("PRESS R TO RESTART THE CAMPAIGN", W / 2, 546);
+    } else {
+      ctx.fillStyle = "#f2a0b1";
+      ctx.font = "600 42px 'Space Grotesk', sans-serif";
+      ctx.fillText(lossReason === "TIME" ? "THE COUNTDOWN ENDS" : "THE DARK CLAIMS YOU", W / 2, 305);
+      ctx.fillStyle = "#c5bdcc"; ctx.font = "15px 'DM Mono', monospace";
+      ctx.fillText(lossReason === "TIME" ? "THE VEIL CLOSED BEFORE THE FINAL GROUPS FELL" : "YOUR VITALITY HAS RUN OUT", W / 2, 350);
+      ctx.fillText(`GROUPS  ${groupsSecured}/${TOTAL_TARGET_GROUPS}  /  SCORE  ${String(impactScore).padStart(6, "0")}`, W / 2, 392);
+      drawActionButton("RESTART CAMPAIGN");
+      ctx.fillStyle = "#a8a2b3"; ctx.font = "11px 'DM Mono', monospace";
+      ctx.fillText("PRESS R TO TRY AGAIN", W / 2, 546);
+    }
     ctx.textAlign = "left";
+  }
+
+  function drawActionButton(label) {
+    const x = 440, y = 465, width = 400, height = 56;
+    ctx.fillStyle = "rgba(52,79,79,.94)";
+    ctx.fillRect(x, y, width, height);
+    ctx.strokeStyle = "rgba(169,243,223,.78)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, width - 2, height - 2);
+    ctx.fillStyle = "#e7fff8";
+    ctx.font = "600 17px 'Space Grotesk', sans-serif";
+    ctx.fillText(label, W / 2, y + 35);
   }
 
   function frame(time) {
@@ -1179,14 +1539,23 @@
     requestAnimationFrame(frame);
   }
   window.addEventListener("keydown", (event) => {
+    activateAudio();
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(event.code)) event.preventDefault();
+    if (state === "levelComplete" && ["Enter", "Space"].includes(event.code)) {
+      advanceLevel();
+      return;
+    }
+    if ((state === "won" || state === "lost") &&
+        ["KeyR", "Enter", "Space"].includes(event.code)) {
+      reset();
+      return;
+    }
     if (!keysDown.has(event.code)) keys.add(event.code);
     keysDown.add(event.code);
-    if ((state === "won" || state === "lost") && event.code === "KeyR") reset();
   });
   window.addEventListener("keyup", (event) => keysDown.delete(event.code));
   window.addEventListener("blur", () => keysDown.clear());
-  canvas.addEventListener("pointerdown", () => canvas.focus());
+  canvas.addEventListener("pointerdown", handlePointerDown);
   announce();
   requestAnimationFrame(frame);
 })();
